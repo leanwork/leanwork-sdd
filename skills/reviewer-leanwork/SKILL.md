@@ -140,6 +140,8 @@ A implementação respeita o que o pipeline determinou?
 - A decisão arquitetural em `Decisões base:` (ADR-XX) foi respeitada? (ex.: se ADR-002 diz "lock pessimista", o código realmente faz isso?)
 - Há divergências silenciosas onde o código optou por outro caminho sem ADR atualizado? → Bloqueante
 
+**Exemplos próprios.** Os testes provam os casos que o autor imaginou; o sensor prova que eles discriminam. Falta ver se a regra aguenta um caso que ninguém nomeou. Para até duas `RN-XX` de `Implementa:`, o verificador tenta um valor que nem o PRD nem os testes citam: o outro lado de uma fronteira, o conjunto vazio, um volume grande. Roda no scratch isolado do sensor (`references/discrimination-sensor.md`, passos 1, 2, 5 e 6, com a mesma verificação de isolamento) e descarta o exemplo; nunca commita. Regra que quebra no exemplo dele é finding, com severidade pela criticidade da `RN-XX`, e o exemplo vai no finding como evidência. Resultado, inclusive o de "nenhum exemplo quebrou", entra na seção "Exemplos próprios" do relatório. Sem capacidade de executar comandos, a seção registra que não rodou e por quê.
+
 ### Eixo 4 — Cobertura de teste
 
 Os testes existem, cobrem o que importa, e passam?

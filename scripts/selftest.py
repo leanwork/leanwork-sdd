@@ -1288,6 +1288,31 @@ def build_cases():
     cases.append(review_case("review_valido", "—", None, 0, "0 error(s), 0 warning(s)"))
     cases.append(
         review_case(
+            "review_sem_exemplos_proprios_continua_valido",
+            "—",
+            lambda text: text.replace("## Exemplos próprios", "## Outra seção"),
+            0,
+            "0 error(s), 0 warning(s)",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_com_exemplos_proprios_valido",
+            "—",
+            lambda text: text.replace(
+                "## Conclusão",
+                "## Exemplos próprios\n\n**Isolamento:** git worktree\n\n"
+                "| # | RN | Exemplo tentado | Resultado |\n|---|---|---|---|\n"
+                "| 1 | RN-05 | Saque de exatamente o saldo | ✅ Regra se manteve |\n"
+                "| 2 | RN-07 | Lista de itens vazia | ❌ Quebrou → R-01 |\n\n---\n\n## Conclusão",
+                1,
+            ),
+            0,
+            "0 error(s), 0 warning(s)",
+        )
+    )
+    cases.append(
+        review_case(
             "review_com_envelope",
             "—",
             lambda _: envelope(REVIEW),

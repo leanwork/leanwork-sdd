@@ -171,6 +171,19 @@ Verificação dos cenários Gherkin que a tarefa prometeu validar.
 
 ---
 
+## Exemplos próprios *(omitir em tarefa sem `RN-XX` em `Implementa:`)*
+
+**Isolamento:** [o mesmo do sensor | não rodou — motivo]
+
+| # | RN | Exemplo tentado (valor que o PRD e os testes não citam) | Resultado |
+|---|---|---|---|
+| 1 | RN-05 | Saque de exatamente o saldo (fronteira do `>=`) | ✅ Regra se manteve |
+| 2 | RN-07 | Lista de itens vazia | ❌ Quebrou → R-02 |
+
+*Até duas `RN-XX` por tarefa. O exemplo é descartável e nunca vai para o repositório. Regra que quebra gera o `R-XX` com o exemplo como evidência. Seção omitida em relatório anterior à 2.3.0 não é erro.*
+
+---
+
 ## Cobertura por UI (Telas) *(omitir quando o projeto não tem SPEC-UI)*
 
 Verificação dos estados de tela que a tarefa prometeu implementar.

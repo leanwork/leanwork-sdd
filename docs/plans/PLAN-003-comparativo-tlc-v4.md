@@ -212,7 +212,7 @@ Antes de commitar, o executor confere cada teste novo contra uma lista curta: as
 
 #### T-06 — "Exemplos próprios" no eixo 3 do reviewer
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** nenhuma
 - **Portas de mão única:** nenhuma
