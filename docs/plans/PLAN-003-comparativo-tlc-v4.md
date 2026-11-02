@@ -276,17 +276,17 @@ Antes de "Ao entregar o PRD", o agente relê o pedido original uma frase por vez
 
 #### T-08 — Desenho da prova por `CA-XX` e decisão de seguir
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Alta
 - **Depende de:** T-02, T-04
 - **Portas de mão única:** nenhuma *(é só desenho; a implementação, quando vier, toca o contrato público do plano)*
 
 **Descrição:**
-Escrever uma nota de desenho curta, em `docs/plans/` ou como ADR avulso via `architect-leanwork`, que responda: formato do campo `Prova:` na tarefa (comando do projeto e linha esperada, por `CA-XX`); como o script roda as provas (uma por vez, no `HEAD`, com a suíte de build antes); o que o `trace.py` passa a fazer com isso; como tratar runner que sai com 0 quando o filtro não seleciona nada — `dotnet test` é o caso do catálogo .NET da 2.2.0, e por isso a prova casa a **linha impressa**, não o exit code; o impacto em plano antigo (campo opcional, `WARN`); e se a prova substitui ou complementa o sensor de discriminação. Terminar com a recomendação: seguir, adiar ou descartar.
+Escrever uma nota de desenho curta, em `docs/notas/NOTA-001-prova-por-ca.md` (não em `docs/plans/`, onde o hook valida tudo como plano) ou como ADR avulso via `architect-leanwork`, que responda: formato do campo `Prova:` na tarefa (comando do projeto e linha esperada, por `CA-XX`); como o script roda as provas (uma por vez, no `HEAD`, com a suíte de build antes); o que o `trace.py` passa a fazer com isso; como tratar runner que sai com 0 quando o filtro não seleciona nada — `dotnet test` é o caso do catálogo .NET da 2.2.0, e por isso a prova casa a **linha impressa**, não o exit code; o impacto em plano antigo (campo opcional, `WARN`); e se a prova substitui ou complementa o sensor de discriminação. Terminar com a recomendação: seguir, adiar ou descartar.
 
 **Critério de aceite (testável):**
 - A nota existe, responde cada pergunta acima e traz exemplo de campo `Prova:` para `dotnet test` e para mais uma stack
-- A nota compara com o que o `trace.py` já faz (evidência por nome) e diz o que a prova acrescenta
+- A nota compara com o que existe hoje e diz o que a prova acrescenta. *Correção feita na execução: o `trace.py` não cruza `CA-XX` com teste, nem por nome; a nota registra isso e usa o que o reviewer e a convenção de nome de fato cobrem*
 - A nota termina com recomendação explícita e o ponto de validação humana da seção 8 fica pendente de resposta
 
 **Testes a escrever:**
