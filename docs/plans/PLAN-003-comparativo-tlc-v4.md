@@ -131,7 +131,7 @@ Acrescentar a linha `**Aprovado:** AAAA-MM-DD — usuário: "<fala>"` ao cabeça
 
 #### T-03 — `status.py` cruza `Status` com os commits que citam a tarefa
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** nenhuma
 - **Portas de mão única:** nenhuma
@@ -343,7 +343,7 @@ Sem quebra de contrato: toda checagem nova é `WARN` e todo campo novo é opcion
 
 ## 8. Pontos de validação humana *(obrigatória)*
 
-- [ ] Antes de **T-03** — escolher como desambiguar `T-XX` repetido entre planos (arquivo de plano no mesmo commit, ou `WARN`) — *responsável: Mick*
+- [x] Antes de **T-03** — escolher como desambiguar `T-XX` repetido entre planos — *decidido por Mick em 2026-11-02: vale o commit que também altera o arquivo do plano; concatenar o plano no trailer foi descartado por mudar toda a rastreabilidade*
 - [ ] Após **T-08** — decidir se a Fase 5 segue como implementação, vira PLAN-004 ou é descartada, com base na nota de desenho — *responsável: Mick*
 - [ ] Antes de **T-09** — revisar o delta de linhas do `leanwork-execute.md` e aprovar a publicação da 2.3.0 — *responsável: Mick*
 

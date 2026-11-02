@@ -359,6 +359,73 @@ def check_trace_git(report):
     return []
 
 
+def build_reconcile_project(workspace):
+    """Dois planos com `T-01` repetida e commits que citam tarefas.
+
+    PLAN-001: T-01 concluida e so um commit `Refs: T-010` (nao casa por
+    prefixo); T-02 concluida com commit que muda o plano; T-03 concluida com
+    commit so de codigo (nao conta); T-04 pendente com commit em branch de
+    tarefa. PLAN-002: T-01 pendente, sem commit proprio.
+    """
+    plan = build_plan(task_count=4)
+    for number, status in ((1, "Concluído"), (2, "Concluído"), (3, "Concluído")):
+        plan = plan.replace(
+            "#### T-{0:02d} — Tarefa número {0}\n\n- **Status:** Pendente".format(number),
+            "#### T-{0:02d} — Tarefa número {0}\n\n- **Status:** {1}".format(number, status),
+        )
+    plans = workspace / "docs" / "plans"
+    plan_one = plans / "PLAN-001-fixture.md"
+    write(plan_one, plan)
+    write(plans / "PLAN-002-fixture.md", build_plan(task_count=1))
+
+    git = ["git", "-C", str(workspace), "-c", "user.name=selftest",
+           "-c", "user.email=selftest@example.invalid", "-c", "commit.gpgsign=false"]
+
+    def commit(message):
+        subprocess.run(git + ["add", "."], check=True)
+        subprocess.run(git + ["commit", "-q", "-m", message], check=True)
+
+    subprocess.run(git + ["init", "-q"], check=True)
+    commit("Base dos planos")
+    with plan_one.open("a", encoding="utf-8") as handle:
+        handle.write("\n<!-- 1 -->\n")
+    commit("Commit de outra numeracao\n\nRefs: T-010")
+    with plan_one.open("a", encoding="utf-8") as handle:
+        handle.write("\n<!-- 2 -->\n")
+    commit("Fecha a segunda tarefa\n\nRefs: T-02, CA-01")
+    write(workspace / "src" / "codigo.py", "x = 1\n")
+    commit("So codigo\n\nRefs: T-03")
+    subprocess.run(git + ["switch", "-q", "-c", "task/PLAN-001-T-04"], check=True)
+    with plan_one.open("a", encoding="utf-8") as handle:
+        handle.write("\n<!-- 3 -->\n")
+    commit("Trabalho em branch\n\nRefs: T-04")
+    subprocess.run(git + ["switch", "-q", "-"], check=True)
+
+
+def check_reconcile(report):
+    one, two = report["planos"]
+    problems = []
+    if one["reconciliacao"] != "ok":
+        problems.append("reconciliacao: {!r}".format(one["reconciliacao"]))
+    if one["concluidas_sem_commit"] != ["T-01", "T-03"]:
+        problems.append("concluidas_sem_commit: {!r}".format(one["concluidas_sem_commit"]))
+    pending = one["commit_sem_conclusao"]
+    if [(c["id"], c["em_branch"]) for c in pending] != [("T-04", True)]:
+        problems.append("commit_sem_conclusao: {!r}".format(pending))
+    if (two["reconciliacao"], two["concluidas_sem_commit"], two["commit_sem_conclusao"]) != ("ok", [], []):
+        problems.append("PLAN-002: {!r}".format(two))
+    return problems
+
+
+def check_reconcile_unavailable(report):
+    plan = report["planos"][0]
+    if (plan["reconciliacao"], plan["concluidas_sem_commit"], plan["commit_sem_conclusao"]) != (
+        "indisponivel", [], []
+    ):
+        return ["sem git: {!r}".format(plan)]
+    return []
+
+
 def build_traceable_plan():
     """Plano que cita IDs das quatro classes, para exercitar validate_ids."""
     plan = build_plan(task_count=2)
@@ -1840,7 +1907,32 @@ def build_cases():
             "expect": "    RN01 --> CA01",
         }
     )
+    cases.append(
+        {
+            "name": "status_sem_git_nao_reconcilia",
+            "rule": "—",
+            "script": "status.py",
+            "setup": plan_setup(build_plan(task_count=2)),
+            "argv": lambda w: ["--root", str(w), "--json"],
+            "env": no_git,
+            "exit": 0,
+            "expect": '"reconciliacao": "indisponivel"',
+            "check_json": check_reconcile_unavailable,
+        }
+    )
     if shutil.which("git"):
+        cases.append(
+            {
+                "name": "status_reconcilia_status_com_commits",
+                "rule": "—",
+                "script": "status.py",
+                "setup": build_reconcile_project,
+                "argv": lambda w: ["--root", str(w), "--json"],
+                "exit": 0,
+                "expect": '"concluidas_sem_commit"',
+                "check_json": check_reconcile,
+            }
+        )
         cases.append(
             {
                 "name": "trace_commits_pelo_trailer",

@@ -9,6 +9,13 @@ so interpreta a saida e escolhe a sugestao.
 
 E relatorio, nao gate: sai com 0 sempre que consegue ler, mesmo com pendencias.
 
+Reconciliacao com o git: o `Status` declarado e cruzado com os commits que citam
+a tarefa no trailer `Refs:`. `Concluído` sem commit e estado sem lastro;
+`Pendente` com commit e `Status` esquecido ou trabalho numa branch `task/*`.
+Como `T-XX` recomeca a cada plano, so conta o commit que tambem muda o arquivo do
+plano em analise. Sem git, ou plano sem historico, o campo `reconciliacao` diz
+por que nao reconciliou.
+
 Limite conhecido: o nome do relatorio (`REVIEW-T-XX-...`) nao diz de qual plano
 ele e. Com mais de um plano no projeto, o review de `T-04` vale para toda `T-04`
 - o mesmo limite que a leitura manual tinha.
@@ -22,9 +29,11 @@ Exit: 0 leu os artefatos, 2 erro de uso.
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
+from check_commit import extract_refs
 from _common import (
     STATUS_VOCAB,
     UsageError,
@@ -97,7 +106,82 @@ def collect_reviews(root):
     return latest, unnamed
 
 
-def summarize_plan(path, reviews):
+def git_history(root):
+    """Commits de todas as branches, com os `Refs:` e os arquivos de cada um.
+
+    Devolve `{"commits": [(sha, refs, arquivos)], "na_base": {sha}}`, ou None
+    sem git. `na_base` sao os commits alcancaveis de HEAD: o que fica fora dele
+    vive numa branch de tarefa ainda nao integrada.
+    """
+
+    def run(args):
+        try:
+            completed = subprocess.run(
+                ["git", "-C", str(root), "-c", "core.quotepath=off"] + args,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                universal_newlines=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+        except OSError:
+            return None
+        return completed.stdout if completed.returncode == 0 else None
+
+    log = run(["log", "--branches", "HEAD", "--relative", "--name-only",
+               "--format=%x1e%h%x1f%B%x1f"])
+    reachable = run(["log", "HEAD", "--format=%h"])
+    if log is None or reachable is None:
+        return None
+    commits = []
+    for record in log.split("\x1e"):
+        parts = record.split("\x1f")
+        if len(parts) < 3:
+            continue
+        sha, body, listing = parts[0].strip(), parts[1], parts[2]
+        changed = {line.strip() for line in listing.splitlines() if line.strip()}
+        commits.append((sha, set(extract_refs(body) or []), changed))
+    return {"commits": commits, "na_base": set(reachable.split())}
+
+
+def reconcile(path, tasks_status, history):
+    """Cruza o `Status` declarado com os commits que citam a tarefa.
+
+    A numeracao de T-XX recomeca a cada plano, entao o trailer sozinho nao diz
+    de qual plano e o commit. Um commit so conta para este plano se, nele, o
+    proprio arquivo do plano mudou - o que o `/leanwork-execute` ja faz ao
+    commitar o `Status` junto com a tarefa.
+    """
+    empty = {"reconciliacao": "ok", "concluidas_sem_commit": [], "commit_sem_conclusao": []}
+    if history is None:
+        empty["reconciliacao"] = "indisponivel"
+        return empty
+    plan_file = "docs/plans/" + path.name
+    own = [c for c in history["commits"] if plan_file in c[2]]
+    if not own:
+        empty["reconciliacao"] = "plano_sem_historico"
+        return empty
+
+    by_task = {}
+    for sha, refs, _ in own:
+        for ref in refs:
+            if ref.startswith("T-"):
+                by_task.setdefault(ref, []).append(sha)
+
+    for task_id, value in tasks_status.items():
+        shas = by_task.get(task_id, [])
+        if value == "Concluído" and not shas:
+            empty["concluidas_sem_commit"].append(task_id)
+        elif value == "Pendente" and shas:
+            empty["commit_sem_conclusao"].append({
+                "id": task_id,
+                "commits": sorted(shas),
+                "em_branch": any(s not in history["na_base"] for s in shas),
+            })
+    return empty
+
+
+def summarize_plan(path, reviews, history=None):
     lines, mask = load_document(path)
     tasks = parse_tasks(lines, mask)
     status = {task.id: (task.field("Status") or "").strip() for task in tasks}
@@ -134,8 +218,12 @@ def summarize_plan(path, reviews):
         ):
             next_task = {"id": task.id, "titulo": task.title.strip()}
 
+    reconciled = reconcile(path, status, history)
     return {
         "arquivo": path.name,
+        "reconciliacao": reconciled["reconciliacao"],
+        "concluidas_sem_commit": reconciled["concluidas_sem_commit"],
+        "commit_sem_conclusao": reconciled["commit_sem_conclusao"],
         "trilha_rapida": is_quick_track(lines, mask),
         "tarefas": len(tasks),
         "por_status": counts,
@@ -150,10 +238,14 @@ def summarize_plan(path, reviews):
 
 def build_report(root):
     reviews, unnamed = collect_reviews(root)
+    history = git_history(root)
     return {
         "raiz": str(root),
         "artefatos": collect_artifacts(root),
-        "planos": [summarize_plan(p, reviews) for p in files(root, "docs/plans", "PLAN-*.md")],
+        "planos": [
+            summarize_plan(p, reviews, history)
+            for p in files(root, "docs/plans", "PLAN-*.md")
+        ],
         "reviews_fora_da_convencao": unnamed,
     }
 
@@ -205,6 +297,17 @@ def render_markdown(report):
             ))
         if plan["concluidas_sem_review"]:
             items.append("- Concluído sem review: " + ", ".join(plan["concluidas_sem_review"]))
+        if plan["concluidas_sem_commit"]:
+            items.append("- Concluído sem nenhum commit `Refs:` (estado sem lastro): "
+                         + ", ".join(plan["concluidas_sem_commit"]))
+        if plan["commit_sem_conclusao"]:
+            items.append("- Pendente com commit `Refs:`: " + "; ".join(
+                "{} ({}{})".format(c["id"], ", ".join(c["commits"]),
+                                   ", em branch de tarefa" if c["em_branch"] else "")
+                for c in plan["commit_sem_conclusao"]
+            ))
+        if plan["reconciliacao"] != "ok":
+            items.append("- Reconciliação com o git não feita: " + plan["reconciliacao"])
         if plan["em_andamento"]:
             items.append("- Em andamento: " + ", ".join(plan["em_andamento"]))
         if plan["status_fora_do_vocabulario"]:
