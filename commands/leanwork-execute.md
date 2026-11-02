@@ -41,6 +41,8 @@ Se o `CLAUDE.md` tem a linha `Catálogo:` em `Segurança e desempenho`, o catál
 
 Conferir se a tarefa aparece na seção "Pontos de validação humana" do plano. Se aparecer, pedir confirmação explícita **antes de escrever qualquer código** e aguardar resposta.
 
+Conferir também a linha `**Aprovado:**` no cabeçalho do plano (e do PRD, quando houver). Ausente, perguntar ao usuário se aprova o plano e **parar** até a resposta; com a resposta, escrever a linha com a data e a fala dele, nas palavras que ele usou. Nunca preencher a linha sem essa fala. Plano anterior à 2.3.0 pode não ter o campo: a pergunta é de uma vez só, e o `validate_plan.py` segue apenas avisando.
+
 ### Passo 4 — Abrir a branch e marcar início
 
 A tarefa vive em `task/PLAN-XXX-T-XX`, aberta a partir da branch base — nome, base e diff em `templates/id-conventions.md`, seção "Branch de tarefa".

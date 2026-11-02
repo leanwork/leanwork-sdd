@@ -1038,6 +1038,48 @@ def build_cases():
     )
     cases.append(
         plan_case(
+            "plan_warn_em_execucao_sem_aprovacao",
+            "—",
+            swap("**Status:** Rascunho", "**Status:** Em execução"),
+            0,
+            "sem a linha '**Aprovado:**'",
+        )
+    )
+    cases.append(
+        plan_case(
+            "plan_aprovacao_ausente_em_rascunho_nao_avisa",
+            "—",
+            None,
+            0,
+            "0 error(s), 0 warning(s)",
+        )
+    )
+    cases.append(
+        plan_case(
+            "plan_em_execucao_com_aprovacao_nao_avisa",
+            "—",
+            swap(
+                "**Status:** Rascunho",
+                '**Status:** Em execução\n**Aprovado:** 2026-11-02 — usuário: "pode seguir"',
+            ),
+            0,
+            "0 error(s), 0 warning(s)",
+        )
+    )
+    cases.append(
+        plan_case(
+            "plan_warn_aprovacao_mal_formada",
+            "—",
+            swap(
+                "**Status:** Rascunho",
+                "**Status:** Concluído\n**Aprovado:** sim",
+            ),
+            0,
+            "fora do formato",
+        )
+    )
+    cases.append(
+        plan_case(
             "plan_warn_placeholder",
             "—",
             swap("**Status:** Rascunho", "**Status:** Rascunho\n**Data:** AAAA-MM-DD"),

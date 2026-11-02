@@ -5,7 +5,8 @@
 **Stack:** Markdown (skills e comandos do Claude Code) + Python 3.8+ stdlib (scripts de validação)
 **Autor:** Mick Banagouro
 **Data:** 2026-11-02
-**Status:** Rascunho
+**Status:** Em execução
+**Aprovado:** 2026-11-02 — usuário: "crie a branch e execute um item por vez, só pare quando precisar que eu decida algo"
 
 ---
 
@@ -98,7 +99,7 @@ Acrescentar a linha `**Aprovado:** AAAA-MM-DD — usuário: "<fala>"` ao cabeça
 
 #### T-02 — `validate_plan.py` avisa a falta de aprovação e o `/leanwork-execute` confere
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Baixa
 - **Depende de:** T-01
 - **Portas de mão única:** nenhuma

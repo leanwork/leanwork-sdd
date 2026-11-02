@@ -68,6 +68,9 @@ TESTS_MARKER = "Testes a escrever"
 
 MAX_ACCEPTANCE_CRITERIA = 5
 
+APPROVAL_REQUIRED_STATUS = ("Em execução", "Concluído")
+APPROVAL_VALUE = re.compile(r'^\d{4}-\d{2}-\d{2}\s+[—–-]\s+usuário:\s+".+"$')
+
 LIST_ITEM = re.compile(r"^\s*(?:[-*]|\d+\.)\s+\S")
 STATUS_AS_CHECKBOX = re.compile(r"^\s*[-*]\s*\[[ xX]\]\s*\*\*Status")
 BLOCK_FIELD = "Bloqueio"
@@ -264,6 +267,44 @@ def check_placeholders(lines, mask, diagnostics):
         )
 
 
+def header_value(lines, mask, name):
+    """Valor do campo `**name:**` no cabecalho (antes da primeira secao `## `)."""
+    pattern = re.compile(r"^\*\*" + re.escape(name) + r":\*\*\s*(?P<value>.*?)\s*$")
+    for index, line in enumerate(lines):
+        if mask[index]:
+            continue
+        heading = HEADING.match(line)
+        if heading and len(heading.group("hashes")) == 2:
+            return None
+        found = pattern.match(line.strip())
+        if found:
+            return found.group("value")
+    return None
+
+
+def check_approval(lines, mask, diagnostics):
+    """WARN quando o plano em execucao ou concluido nao registra a aprovacao.
+
+    Nunca ERROR: plano anterior a 2.3.0 nao tem o campo e continua valido.
+    O gate ve a presenca e o formato da linha, nao se a fala e verdadeira.
+    """
+    status = header_value(lines, mask, "Status")
+    if status not in APPROVAL_REQUIRED_STATUS:
+        return
+    approved = header_value(lines, mask, "Aprovado")
+    if approved is None:
+        diagnostics.warn(
+            "plano '{}' sem a linha '**Aprovado:**' no cabecalho - registre a data "
+            "e a fala do usuario que o aprovou (nunca preenchida pelo agente por "
+            "conta propria)".format(status)
+        )
+    elif not APPROVAL_VALUE.match(approved):
+        diagnostics.warn(
+            "'**Aprovado:**' fora do formato 'AAAA-MM-DD - usuario: \"<fala>\"': "
+            "{}".format(approved)
+        )
+
+
 def validate(path, diagnostics):
     lines, mask = load_document(path)
     sections = collect_sections(lines, mask)
@@ -284,6 +325,7 @@ def validate(path, diagnostics):
         check_tests_section(task, diagnostics)
         check_block_reason(task, diagnostics)
 
+    check_approval(lines, mask, diagnostics)
     check_ids_and_dependencies(tasks, diagnostics)
     if quick:
         check_quick_track_size(tasks, diagnostics)
