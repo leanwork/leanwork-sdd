@@ -189,7 +189,7 @@ Em `leanwork-pipeline.md`, as duas divergências entram na lista "o que o script
 
 #### T-05 — Autoverificação de teste no Passo 6 do `/leanwork-execute`
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Baixa
 - **Depende de:** nenhuma
 - **Portas de mão única:** nenhuma

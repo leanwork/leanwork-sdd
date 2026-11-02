@@ -67,6 +67,16 @@ Escrever os testes de `Testes a escrever:` **antes** do código de produção da
 
 Rodar o typecheck/build do projeto antes de rodar a suíte — erro de tipo não é falha de teste, é implementação incompleta, e roda mais rápido. Rodar os testes. **Não marcar nada como concluído com teste vermelho ou typecheck quebrado.**
 
+**Autoverificação antes de commitar.** Verde não diz que o teste serve. Releia cada teste novo e confira:
+
+- Asserta o resultado que o `CA-XX` ou o critério fixa, não só que o código rodou. Se passaria sob uma implementação plausivelmente errada, é a asserção rasa que o eixo 4 de `reviewer-leanwork` reprova; reescrever
+- Traça a um `CA-XX` ou a um critério da tarefa. Teste sem âncora, ou que exercita a biblioteca em vez do comportamento, sai
+- Confere o estado resultante, não a contagem de chamadas de um spy, quando o critério fala de estado
+- Controle de interface: o teste faz o gesto (clica, preenche, envia) e confere o que a tela mostra depois; rótulo presente no markup não prova que funciona
+- Nunca enfraquecer, pular ou apagar teste para fechar o verde. Teste errado de verdade vira pergunta ao usuário
+
+É conferência de quem implementou e não substitui a review: o veredicto continua do verificador.
+
 ### Passo 7 — Fechar o estado
 
 Se os critérios de aceite estão todos atendidos e os testes passam:
