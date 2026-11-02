@@ -29,6 +29,7 @@ Não refazer a matriz à mão nem reler os artefatos para recontar: o script é 
 Para cada lacuna, dizer o risco e uma ação, sem inventar o elo que falta:
 
 - **`Concluído` com review `Bloqueado` em aberto** é a mais grave — estado declarado e estado validado divergem. Vem primeiro
+- **`Concluído` sem commit** não sai deste script. Com git, a coluna de commits vazia numa tarefa `Concluído` pede a conferência do `status.py --json`, que lista `concluidas_sem_commit` por plano
 - **Tarefa sem rastro** é legítima quando estrutural (fundação, migration); investigar antes de reportar como problema
 - **ADR nunca citado** pode ser decisão sem impacto ou over-engineering — perguntar, não concluir
 

@@ -158,7 +158,7 @@ Para cada tarefa, o `status.py` busca no `git log` os commits com `Refs:` citand
 
 #### T-04 — `/leanwork-pipeline` e `/leanwork-trace` interpretam a divergência
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Baixa
 - **Depende de:** T-03
 - **Portas de mão única:** nenhuma
