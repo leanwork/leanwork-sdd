@@ -79,6 +79,10 @@ Recursos auxiliares:
 
 Manter a hierarquia de headings e a ordem das seções. Seções que não se aplicam podem ser omitidas, **menos** as marcadas como obrigatórias.
 
+### Fechamento: o pedido, frase a frase
+
+Antes de entregar, reler o **pedido original do usuário** uma frase por vez e dizer onde cada uma caiu: numa `RN-XX`, num `CA-XX`, no "fora de escopo" da seção 4 (Escopo) ou numa pergunta da seção 16 (Questões em aberto). Frase sem destino é requisito perdido, e depois do PRD ninguém mais relê o pedido. Ela vira **pergunta ao usuário**, nunca suposição. Vale para o que o usuário escreveu; documento anexo e transcrição de reunião entram pelas dimensões da Fase 1, não por este passo. A conferência não cria requisito novo: só impede que o dito suma.
+
 ## Ao entregar o PRD
 
 Se o PRD descreve interface de usuário (tem personas, fluxos de interação, cenários com ator em tela), **sugerir** — sem executar — a fase de especificação de interface:

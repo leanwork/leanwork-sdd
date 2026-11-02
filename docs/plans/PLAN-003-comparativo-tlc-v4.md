@@ -245,7 +245,7 @@ No eixo 3 de `reviewer-leanwork`, o verificador escolhe duas `RN-XX` da tarefa e
 
 #### T-07 — Passo "frase a frase do pedido" no `prd-leanwork`
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Baixa
 - **Depende de:** nenhuma
 - **Portas de mão única:** nenhuma
