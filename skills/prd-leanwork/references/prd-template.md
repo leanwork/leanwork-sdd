@@ -14,6 +14,7 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
 **Autor:** [nome]
 **Data:** [AAAA-MM-DD]
 **Status:** [Rascunho / Em revisão / Aprovado]
+**Aprovado:** [omitir até o usuário aprovar; depois, AAAA-MM-DD — usuário: "<fala dele>"]
 
 ---
 

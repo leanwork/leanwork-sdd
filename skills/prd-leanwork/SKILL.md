@@ -18,6 +18,7 @@ O que não se negocia nesta skill. O restante do texto é orientação; isto é 
 2. Regras `RN-XX` e cenários `CA-XX` sempre presentes, mesmo em PRD curto — são o que o plano e o review consomem.
 3. Gherkin em PT-BR (`Funcionalidade`, `Cenário`, `Dado`, `Quando`, `Então`), sem mistura com inglês.
 4. Sem estimativa, complexidade ou cronograma.
+5. Nunca escrever `**Aprovado:**` por conta própria: a linha leva a data e a fala do usuário, e sem fala dele não existe.
 
 ## Fluxo geral
 

@@ -69,6 +69,14 @@ O status de tarefa só é válido **dentro do bloco de uma `T-XX`**. Uma ocorrê
 
 Os emojis (✅ ⚠️ ⛔) permanecem legítimos como decoração de leitura em tabelas de cobertura e na recomendação final do review. No campo `**Status:**` da tarefa, não. Ao citar em prosa, qualificar de qual eixo se fala: `Status: Bloqueado` para a tarefa, `Recomendação: Bloqueado` para o review.
 
+## Aprovação registrada
+
+PRD e plano podem carregar, no cabeçalho, a linha `**Aprovado:** AAAA-MM-DD — usuário: "<fala dele>"`. Ela registra que uma pessoa aprovou o documento e com quais palavras; `Status: Aprovado` ou `Em execução` sozinho só diz que alguém mexeu no campo.
+
+- **Quem escreve:** o agente preenche a linha, mas só com a fala que o usuário deu naquela conversa. Aprovação que ele não deu não se registra, e o campo fica ausente enquanto não houver
+- **Opcional:** artefato anterior à 2.3.0 não tem a linha e continua válido. A falta dela é `WARN` no `validate_plan.py`, nunca `ERROR`
+- **Não vale para o review:** a recomendação do relatório é do verificador, não aprovação humana
+
 ## Marcação de itens revogados
 
 Quando uma decisão ou regra precisa ser revogada (não excluída), use a marcação:

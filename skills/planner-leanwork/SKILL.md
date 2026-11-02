@@ -19,6 +19,7 @@ O que não se negocia nesta skill. O restante do texto é orientação; isto é 
 3. Toda tarefa tem critério de aceite testável e `Testes a escrever:`.
 4. O plano consome decisões, não cria: decisão arquitetural nova vira questão em aberto com `bloqueia: T-XX` e sugestão da `architect-leanwork`.
 5. Sem cronograma, datas, alocação de pessoas ou horas.
+6. Nunca escrever `**Aprovado:**` por conta própria: a linha leva a data e a fala do usuário, e sem fala dele não existe.
 
 ## Fluxo geral
 
