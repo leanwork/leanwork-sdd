@@ -308,7 +308,7 @@ Escrever uma nota de desenho curta, em `docs/notas/NOTA-001-prova-por-ca.md` (n�
 
 #### T-09 — Crédito, changelog, versão e varredura
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-02, T-04, T-05, T-06, T-07
 - **Portas de mão única:** nenhuma
@@ -334,7 +334,7 @@ Escrever uma nota de desenho curta, em `docs/notas/NOTA-001-prova-por-ca.md` (n�
 
 ## 6. Testes transversais *(opcional)*
 
-- [ ] **Regressão dos planos antigos:** rodar `validate_plan.py` sobre PLAN-001 e PLAN-002 e confirmar exit 0
+- [x] **Regressão dos planos antigos:** rodar `validate_plan.py` sobre PLAN-001 e PLAN-002 e confirmar exit 0
 - [ ] **Instalação limpa:** `marketplace add` + `install` com `CLAUDE_CONFIG_DIR` isolado, como no PLAN-002
 
 ## 7. Rollback e contingência *(obrigatória se houver migration ou breaking change)*
@@ -345,7 +345,7 @@ Sem quebra de contrato: toda checagem nova é `WARN` e todo campo novo é opcion
 
 - [x] Antes de **T-03** — escolher como desambiguar `T-XX` repetido entre planos — *decidido por Mick em 2026-11-02: vale o commit que também altera o arquivo do plano; concatenar o plano no trailer foi descartado por mudar toda a rastreabilidade*
 - [ ] Após **T-08** — decidir se a Fase 5 segue como implementação, vira PLAN-004 ou é descartada, com base na nota de desenho — *responsável: Mick*
-- [ ] Antes de **T-09** — revisar o delta de linhas do `leanwork-execute.md` e aprovar a publicação da 2.3.0 — *responsável: Mick*
+- [x] Antes de **T-09** — revisar o delta de linhas do `leanwork-execute.md` e aprovar a publicação da 2.3.0 — *aprovado por Mick em 2026-11-02, delta de +12 linhas*
 
 ## 9. Questões em aberto *(opcional)*
 

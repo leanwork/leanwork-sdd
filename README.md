@@ -64,12 +64,12 @@ Python 3.8+, stdlib apenas, contrato uniforme: **exit 0** aprova, **1** reprova 
 
 | Script | Papel |
 |---|---|
-| `validate_plan.py` | Gate do plano: campos obrigatórios, vocabulário de `Status`, sequência de `T-XX`, dependência para frente, trilha rápida com uma tarefa só |
+| `validate_plan.py` | Gate do plano: campos obrigatórios, vocabulário de `Status`, sequência de `T-XX`, dependência para frente, trilha rápida com uma tarefa só; avisa plano em execução sem a linha `Aprovado:` |
 | `validate_review.py` | Gate do review: finding sem `arquivo:linha`, cobertura sem asserção reproduzida, `Bloqueante` com recomendação diferente de `Bloqueado` |
 | `validate_ids.py` | Gate de rastreabilidade: `RN`/`CA`/`ADR`/`UI` citado que não existe no artefato de origem |
 | `check_commit.py` | Trailer `Refs:` do commit — também instalável como hook `commit-msg` do git |
 | `hook_gate.py` | Hook `PostToolUse` do plugin: escolhe o validador pelo caminho editado |
-| `status.py` | Estado do pipeline e próxima tarefa elegível (relatório, não gate) |
+| `status.py` | Estado do pipeline, próxima tarefa elegível e `Status` conferido contra os commits `Refs:` (relatório, não gate) |
 | `trace.py` | Matriz de rastreabilidade e lacunas (relatório) |
 | `selftest.py` | Suíte dos scripts — roda antes de qualquer mudança neles ser commitada |
 

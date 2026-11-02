@@ -2,6 +2,25 @@
 
 Histórico de versões do plugin `leanwork-sdd`. Formato: versão, data quando registrada, e o que mudou com o motivo.
 
+## 2.3.0 — 2026-11-02
+
+Adaptações da comparação com `tlc-spec-driven` v4.1.0, executadas pelo `docs/plans/PLAN-003-comparativo-tlc-v4.md`. Crédito e divergências em `REFERENCES.md`.
+
+- **Aprovação registrada.** PRD e plano ganham a linha opcional `**Aprovado:** AAAA-MM-DD — usuário: "<fala>"`. O `validate_plan.py` dá `WARN` para plano `Em execução` ou `Concluído` sem ela, ou com formato fora do padrão. O `/leanwork-execute` pergunta e para quando falta. Regra pinada em `prd-leanwork` e `planner-leanwork`: o agente nunca escreve a linha sem a fala do usuário.
+- **`status.py` reconcilia o `Status` com o git.** Três campos novos por plano: `concluidas_sem_commit`, `commit_sem_conclusao` e `reconciliacao` (`ok`, `indisponivel` ou `plano_sem_historico`). Como `T-XX` recomeça a cada plano, só conta o commit que também altera o arquivo do plano. O `/leanwork-pipeline` trata `Concluído` sem commit como grave e `Pendente` com commit como aviso.
+- **Autoverificação de teste no Passo 6 do execute.** Cinco conferências antes do commit, apoiadas no litmus da asserção rasa do eixo 4. Não substitui a review.
+- **Exemplos próprios no eixo 3 do reviewer.** O verificador tenta, no scratch isolado do sensor, um valor que o PRD e os testes não citam, para até duas `RN-XX`. Seção nova no template do relatório; relatório anterior sem ela continua válido.
+- **Fechamento do PRD, frase a frase.** O `prd-leanwork` confere o pedido do usuário contra `RN`, `CA`, fora de escopo e questões em aberto antes de entregar.
+- **`NOTA-001`** desenha a prova executável por `CA-XX` e recomenda um plano próprio. Não implementada.
+
+Quebra de contrato: nenhuma. Toda checagem nova é `WARN` e todo campo novo é opcional.
+
+Medida: `leanwork-execute.md` foi de 107 para 119 linhas (+12). O `selftest.py` foi de 107 para 115 casos.
+
+Plano anterior ao trailer `Refs:` (como o PLAN-001 deste repositório) aparece no `status.py` com `Concluído` sem commit em massa. É limite do histórico, não defeito.
+
+Não testado em projeto real ainda: os dois scripts passam no `selftest.py` e no próprio repositório, mas o fluxo de aprovação e os exemplos próprios do reviewer não rodaram de ponta a ponta.
+
 ## 2.2.0 — 2026-10-24
 
 Segurança e desempenho explícitos no pipeline, sem comando novo.

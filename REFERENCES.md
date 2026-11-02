@@ -69,7 +69,23 @@ O conteúdo validado é inteiramente do pipeline Leanwork — `T-XX`, `RN-XX`, `
 - **Gherkin PT-BR em vez de EARS.** O TLC usa EARS para requisitos. Aqui `CA-XX` é a costura de todo o pipeline — nome de teste, campo `Valida:` da tarefa, coluna da matriz de rastreabilidade, seção de cobertura do relatório. Trocar o formato do cenário significaria refazer os seis elos, e o ganho de precisão do EARS não paga isso.
 - **Seis skills em vez de uma.** O TLC concentra o pipeline numa skill só. O Leanwork mantém a segregação por fase, que é o que permite entrar no meio do pipeline (projeto que já tem arquitetura, projeto sem interface) sem carregar contexto das fases que não se aplicam.
 
-**Lacuna que permanece.** Três mecanismos do TLC foram avaliados e **não adotados**, e seguem fora do escopo: *auto-sizing* (o plano dimensionar as próprias tarefas por heurística executável, em vez de sinais de comportamento lidos por quem planeja), a **camada de lições** (acumular aprendizados de execução entre tarefas) e a **reconciliação com git** (o estado declarado no plano ser conferido contra o histórico do repositório, não só contra o que o agente escreveu). Os três resolvem problemas reais que este pipeline ainda tem.
+**Lacuna que permanece.** Três mecanismos do TLC foram avaliados na v1.10.0 e **não adotados**: *auto-sizing* (o plano dimensionar as próprias tarefas por heurística executável, em vez de sinais de comportamento lidos por quem planeja), a **camada de lições** (acumular aprendizados de execução entre tarefas) e a **reconciliação com git** (o estado declarado no plano ser conferido contra o histórico do repositório). A reconciliação foi adotada na 2.3.0 (ver "Comparação com a v4.1.0"); os outros dois seguem fora do escopo.
+
+### Comparação com a v4.1.0 — `tlc-spec-driven`
+
+A 2.3.0 vem de uma segunda comparação, agora com a skill **`tlc-spec-driven` v4.1.0** (Felipe Rodrigues, Tech Leads Club, CC-BY-4.0), cuja versão anterior comparada foi a 3.3.0. Cinco ideias entraram, todas como **adaptação**, com a prática que as antecede:
+
+1. **Aprovação registrada nas palavras do usuário.** O TLC grava `**Approved**: <data> - user: "<fala>"` e recusa executar sem ela. Aqui virou a linha opcional `**Aprovado:**` no PRD e no plano, com a regra pinada de que o agente nunca a escreve sem a fala do usuário. A prática é a do registro de aprovação de gestão de mudança; o gate é só `WARN`, para não invalidar planos anteriores.
+2. **Reconciliação do estado com o git.** O TLC reconcilia arquivos e git ao retomar o trabalho. Aqui o `status.py` cruza o `Status` das tarefas com os commits que citam a tarefa no trailer `Refs:`. **Contribuição própria:** como a numeração de `T-XX` recomeça a cada plano, só conta o commit que também altera o arquivo do plano em análise.
+3. **Autoverificação de teste antes do commit.** O TLC mantém uma lista de trapaças conhecidas de teste. Aqui virou a conferência do Passo 6 do execute, reescrita sobre o litmus da asserção rasa que já existia no eixo 4 do reviewer; spy no lugar de estado, tautologia e teste de biblioteca são antipadrões de teste conhecidos há muito (ver *xUnit Test Patterns*, Meszaros, 2007, sobre verificação de estado e de comportamento).
+4. **Exemplos próprios do verificador.** O TLC manda o verificador tentar valores que ninguém citou. Aqui é o complemento do sensor no eixo 3: o sensor mede se o teste pega um defeito; o exemplo próprio mede se a regra aguenta um caso sem teste. É teste exploratório (Bach, 2003) sobre o scratch isolado do sensor.
+5. **Fechamento do pedido, frase a frase.** O TLC exige que cada frase do pedido caia num critério, num fora de escopo ou numa pergunta aberta. Aqui é um passo do `prd-leanwork`, sobre o pedido do usuário e não sobre anexos.
+
+**Avaliada e adiada:** a **prova executável por critério** (o `check_proofs.py` roda o teste de cada critério no `HEAD` e casa a linha impressa). A nota `NOTA-001` desenhou a adaptação e confere na documentação da Microsoft que `dotnet test` em VSTest sai com 0 quando o filtro não seleciona teste. Não foi implementada na 2.3.0.
+
+**Não adotado, e por quê:** camada de lições com promoção por recorrência (o `context-leanwork` já converte padrão apontado em review em regra do `CLAUDE.md`); workers em lote e a linha `Dispatched` (o execute roda uma tarefa por invocação e a review é um sub-agente curto); *auto-sizing*; conferência de telas por inventário contra captura (a questão de o eixo 6 do reviewer já cobrir algo equivalente segue aberta no PLAN-003).
+
+**Divergências mantidas:** Gherkin PT-BR em vez de EARS; seis skills em vez de uma; plano em tarefas com IDs `RN`/`CA`/`ADR`/`UI`. Nenhum texto ou código do TLC foi copiado; a cópia local usada na comparação fica em `compare/`, fora do pacote e sem versionamento.
 
 ### Enxugamento da 2.0.0 — `tlc-spec-lean`
 
@@ -501,7 +517,7 @@ Conceitos que o pipeline tangencia sem cruzar. Registrados aqui como roadmap hon
 | **eMAG e LBI (Lei 13.146/2015)** | Acessibilidade cita WCAG, mas não a norma brasileira |
 | **Conventional Commits** | O pipeline exige citar `T-XX` no commit, mas não adota convenção de tipo/escopo |
 | **Impact Mapping, Event Storming, Story Mapping** | Técnicas de descoberta que antecederiam bem a fase de arquitetura |
-| **Auto-sizing, camada de lições e reconciliação com git** — `tlc-spec-driven` v3.3.0 | Avaliados na v1.10.0 e não adotados. O tamanho de tarefa segue calibragem mental sem heurística executável; nada acumula aprendizado entre execuções; e o `Status` declarado no plano não é conferido contra o histórico do repositório. Ver [Verificação determinística](#verificação-determinística--gates-autor--verificador-e-sensor-de-discriminação) |
+| **Auto-sizing e camada de lições** — `tlc-spec-driven` v3.3.0 e v4.1.0 | Avaliados e não adotados. O tamanho de tarefa segue calibragem mental sem heurística executável, e nada acumula aprendizado entre execuções além da conversão de padrão de review em regra do `CLAUDE.md`. A reconciliação do `Status` com o git, que também estava aqui, entrou na 2.3.0. Ver [Verificação determinística](#verificação-determinística--gates-autor--verificador-e-sensor-de-discriminação) e [Comparação com a v4.1.0](#comparação-com-a-v410--tlc-spec-driven) |
 
 ---
 
@@ -614,6 +630,8 @@ Conceitos que o pipeline tangencia sem cruzar. Registrados aqui como roadmap hon
 - [LGPD — Lei 13.709/2018](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm)
 - [GitHub Spec Kit](https://github.com/github/spec-kit) · [AWS Kiro](https://kiro.dev)
 - [`tlc-spec-driven` v3.3.0](https://agent-skills.techleads.club/tlc-spec-driven/) — Felipe Rodrigues, CC-BY-4.0. Fonte de design da camada de verificação da v1.10.0
+- `tlc-spec-driven` v4.1.0 — Felipe Rodrigues, Tech Leads Club, CC-BY-4.0. Comparação que orientou a 2.3.0
+- [dotnet test com VSTest, códigos de saída](https://learn.microsoft.com/dotnet/core/tools/dotnet-test-vstest#exit-codes) — Microsoft Learn. Filtro sem teste selecionado sai com 0 no VSTest
 - `tlc-spec-lean` v1.1.0 — [Tech Leads Club](https://github.com/tech-leads-club), CC-BY-4.0. Comparação que orientou o enxugamento da 2.0.0
 - [Stryker](https://stryker-mutator.io) · [PIT](https://pitest.org) · [mutmut](https://github.com/boxed/mutmut) · [cargo-mutants](https://mutants.rs) — ferramentas de mutation testing citadas como opcionais no sensor de discriminação
 - [Anthropic — Claude Code Skills](https://docs.claude.com/en/docs/claude-code/skills) e [Settings](https://docs.claude.com/en/docs/claude-code/settings) · [Model Context Protocol](https://modelcontextprotocol.io)
