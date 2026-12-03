@@ -115,7 +115,9 @@ Confirmar com o usuário antes de editar o plano, e avisar se a tarefa estava ma
 
 **Exceção — `Bloqueante` aceito pelo usuário.** No round 3 ou depois, `Bloqueante` que o usuário aceitou como `Importante` ("Teto de três rounds", opção 2) e que está citado na seção "Decisão do usuário" do relatório não bloqueia: a tarefa fica `Concluído`, sem `**Bloqueio:**`. Se algum `Bloqueante` ficou de fora da decisão, a tarefa é `Bloqueado` como acima.
 
-Sem findings bloqueantes, **não** mexer no plano — `Aprovado com ressalvas` não muda o estado da tarefa. Os `Importante` se corrigem na própria branch, no Passo 7.
+**Round seguinte sem `Bloqueante`.** Se a `T-XX` está `Bloqueado` por um round anterior e este round não tem `Bloqueante`, voltar o `**Status:**` a `Concluído` e remover o `**Bloqueio:**`. É o round que aprova quem tira o bloqueio, não quem corrigiu: durante a correção, a tarefa continua `Bloqueado`.
+
+Fora isso, sem findings bloqueantes, **não** mexer no plano — `Aprovado com ressalvas` não muda o estado da tarefa. Os `Importante` se corrigem na própria branch, no Passo 7.
 
 O plano é a fonte de verdade do estado: um review bloqueante que não aparece nele é invisível para `/leanwork-pipeline`, e a tarefa segue sendo sugerida como pronta.
 
@@ -123,7 +125,7 @@ O plano é a fonte de verdade do estado: um review bloqueante que não aparece n
 
 Só com branch de tarefa (Passo 1). Primeiro, commitar na branch o relatório e, se o Passo 6 mexeu nele, o plano — `git add` desses arquivos, mensagem com o trailer `Refs: T-XX`, conferida pelo `check_commit.py` como no `/leanwork-execute`.
 
-- **Com `Bloqueante`, no round 1 ou 2:** a branch fica como está e o trabalho continua nela. Avisar que a correção é commitada na própria `task/PLAN-XXX-T-XX` e que o próximo `/leanwork-review T-XX` é o round seguinte. Não integrar. Feita a correção, quem corrige volta a `T-XX` a `Concluído` e remove o `**Bloqueio:**` no mesmo commit, antes do round seguinte
+- **Com `Bloqueante`, no round 1 ou 2:** a branch fica como está e o trabalho continua nela. Avisar que a correção é commitada na própria `task/PLAN-XXX-T-XX` e que o próximo `/leanwork-review T-XX` é o round seguinte. Não integrar. Durante a correção, a `T-XX` continua `Bloqueado` no plano; quem a volta a `Concluído` é o round seguinte, se vier sem `Bloqueante` (Passo 6)
 - **Com `Bloqueante` no round 3 ou depois:** ver "Teto de três rounds" nos casos especiais. Não disparar o round seguinte. Se o usuário aceitou cada `Bloqueante` na seção "Decisão do usuário", conta como sem `Bloqueante` e integra como abaixo
 - **Com `Importante` e sem `Bloqueante`:** corrigir cada `Importante` na própria `task/PLAN-XXX-T-XX` antes de integrar, **sem novo round de review**. Rodar o typecheck/build e a suíte, que precisam ficar verdes, e commitar com o trailer `Refs: T-XX` e os `R-XX` corrigidos no corpo da mensagem (`Corrige R-01, R-02 (REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD)`). `Importante` que não dá para corrigir sem decisão do usuário — muda escopo, pede regra que o PRD não tem, vale mais como tarefa própria — **pausa**: mostrar o finding e perguntar se vira tarefa nova via `planner-leanwork` ou fica registrado no relatório. Depois, integrar como abaixo. `Sugestão` não se corrige por obrigação
 - **Sem `Bloqueante`** (`Aprovado` ou `Aprovado com ressalvas`, com os `Importante` já tratados): `git switch <base>` e `git merge --no-ff task/PLAN-XXX-T-XX`, com a mensagem `Integra T-XX: <título da tarefa>` e o trailer `Refs: T-XX`. Merge sem conflito → `git branch -d task/PLAN-XXX-T-XX`; o `-d` minúsculo recusa apagar o que não foi integrado, e é essa recusa que se quer

@@ -2642,6 +2642,30 @@ def build_cases():
 # --------------------------------------------------------------------------
 
 
+def missing_expected(expected, output):
+    """Trechos esperados que faltam na saida: com lista, todos sao exigidos."""
+    texts = expected if isinstance(expected, (list, tuple)) else [expected]
+    return [
+        "saida nao contem '{}'".format(text) for text in texts if text not in output
+    ]
+
+
+def runner_checks():
+    """O proprio runner: casos que dependem dele so discriminam se ele discrimina.
+
+    Uma lista em `expect` exige todos os trechos - e e assim que os casos de
+    recusa conferem, junto da mensagem, que o gate deu um erro so.
+    """
+    problems = []
+    if not missing_expected(("presente", "ausente"), "presente"):
+        problems.append("lista em expect aceitou saida sem um dos trechos")
+    if missing_expected(("presente", "outro"), "presente e outro"):
+        problems.append("lista em expect recusou saida com todos os trechos")
+    if not missing_expected("ausente", "presente"):
+        problems.append("expect simples aceitou saida sem o trecho")
+    return problems
+
+
 def run_case(case, root, verbose):
     workspace = root / case["name"]
     workspace.mkdir(parents=True, exist_ok=True)
@@ -2672,10 +2696,7 @@ def run_case(case, root, verbose):
         problems.append(
             "exit {} (esperado {})".format(completed.returncode, case["exit"])
         )
-    expected = case["expect"]
-    for text in expected if isinstance(expected, (list, tuple)) else [expected]:
-        if text not in output:
-            problems.append("saida nao contem '{}'".format(text))
+    problems += missing_expected(case["expect"], output)
     if "check_json" in case and completed.returncode == 0:
         try:
             problems += case["check_json"](json.loads(output))
@@ -2711,6 +2732,10 @@ def main(argv=None):
 
     cases = build_cases()
     failures = 0
+
+    for problem in runner_checks():
+        sys.stdout.write("  FAIL runner — {}\n".format(problem))
+        failures += 1
 
     with tempfile.TemporaryDirectory(prefix="leanwork-selftest-") as temporary:
         root = Path(temporary)
