@@ -202,7 +202,8 @@ Hoje o sensor amostra mutações, e cada round amostra outras. No round 1, o ver
 
 #### T-05 — Severidade calibrada e `Importante` sem novo round
 
-- **Status:** Concluído
+- **Status:** Bloqueado
+- **Bloqueio:** R-01 (REVIEW-PLAN-004-T-05-2026-12-03)
 - **Complexidade:** Baixa
 - **Depende de:** T-04
 - **Portas de mão única:** nenhuma
