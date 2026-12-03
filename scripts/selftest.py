@@ -561,6 +561,139 @@ Endereçar R-01 antes do merge.
 """
 
 
+REVIEW_STATS_TEMPLATE = """# Review: T-01 — Saque dentro do saldo
+
+> **Recomendação final:** {verdict}
+
+## Findings detalhados
+
+### 🔴 Bloqueantes
+
+{blocking}
+### 🟡 Importantes
+
+{important}
+### 🟢 Sugestões
+
+{suggestion}
+## Cobertura por RN (Implementa)
+
+### RN-01 — Saque não passa do saldo
+"""
+
+REVIEW_STATS_COMPACT = """# Review T-01 (PLAN-002), round {round}
+
+## Recomendação final
+
+{verdict}
+
+## Findings
+
+{findings}
+"""
+
+
+def stats_finding(number, title, axis, severity=None):
+    head = "#### R-{:02d} — ".format(number)
+    if severity:
+        head += severity + " — "
+    return head + title + "\n- **Eixo:** " + axis + "\n- **Evidência:** `src/saque.py:10`\n\n"
+
+
+def build_review_stats_project(workspace):
+    """Dois grupos com a mesma `T-01`.
+
+    Sem plano no nome: round 1 `Bloqueado` (um Bloqueante do eixo 4, uma
+    Importante), round 2 `Aprovado com ressalvas` (uma Sugestao). PLAN-002, no
+    formato compacto, com a severidade no titulo: round 1 e 2 `Bloqueado`
+    (eixo 4 e eixo 3/4), round 3 `Aprovado`. Mais um nome fora da convencao.
+    """
+    reviews = workspace / "docs" / "reviews"
+    write(reviews / "REVIEW-T-01-2026-01-01.md", REVIEW_STATS_TEMPLATE.format(
+        verdict="⛔ Bloqueado",
+        blocking=stats_finding(1, "Mutante sobrevivente no limite do saldo", "4. Cobertura de teste"),
+        important=stats_finding(2, "Importante: mensagem genérica", "5. Qualidade do código"),
+        suggestion="",
+    ))
+    write(reviews / "REVIEW-T-01-2026-01-01-round2.md", REVIEW_STATS_TEMPLATE.format(
+        verdict="⚠️ Aprovado com ressalvas",
+        blocking="", important="",
+        suggestion=stats_finding(1, "Nome de teste", "2. Rastreabilidade"),
+    ))
+    compact = (
+        (1, "⛔ Bloqueado", stats_finding(1, "Limite de 500 sem teste", "4. Cobertura de teste", "Bloqueante")),
+        (2, "Bloqueado (um `Bloqueante`).",
+         stats_finding(1, "Regra fora do ADR", "3. Aderência ao spec / 4. Cobertura", "Bloqueante")
+         + stats_finding(2, "Rótulo sem asserção", "6", "Sugestão")),
+        (3, "✅ Aprovado", ""),
+    )
+    for number, verdict, findings in compact:
+        suffix = "" if number == 1 else "-round{}".format(number)
+        write(reviews / "REVIEW-PLAN-002-T-01-2026-01-02{}.md".format(suffix),
+              REVIEW_STATS_COMPACT.format(round=number, verdict=verdict, findings=findings))
+    write(reviews / "REVIEW-sem-tarefa.md", "# Review avulsa\n")
+
+
+def check_review_stats(report):
+    total = report["total"]
+    expected = {
+        "tarefas": 2,
+        "relatorios": 5,
+        "round1_bloqueado": 2,
+        "max_rounds": 3,
+        "tarefas_3_rounds_ou_mais": ["PLAN-002 T-01"],
+        "findings": {"Bloqueante": 3, "Importante": 1, "Sugestão": 2},
+        "bloqueantes_por_eixo": {"3": 1, "4": 2},
+    }
+    problems = []
+    for key, value in expected.items():
+        if total[key] != value:
+            problems.append("total.{}: {!r} (esperado {!r})".format(key, total[key], value))
+    if sorted(report["planos"]) != ["PLAN-002", "sem plano no nome"]:
+        problems.append("planos: {!r}".format(sorted(report["planos"])))
+    if report["ignorados"] != ["REVIEW-sem-tarefa.md"]:
+        problems.append("ignorados: {!r}".format(report["ignorados"]))
+    if report["git"] or report["tempos"]:
+        problems.append("sem git, mas git={!r} tempos={!r}".format(report["git"], report["tempos"]))
+    return problems
+
+
+def build_review_stats_git_project(workspace):
+    """Base as 10:00; branch da tarefa com commit as 10:15 (toca o plano) e as
+    10:45; merge `Integra T-01` as 11:00. Implementacao 15 min, review 45."""
+    git = ["git", "-C", str(workspace), "-c", "user.name=selftest",
+           "-c", "user.email=selftest@example.invalid", "-c", "commit.gpgsign=false"]
+
+    def commit(message, when, extra=None):
+        env = dict(os.environ, GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when)
+        subprocess.run(git + ["add", "."], check=True, env=env)
+        subprocess.run(git + ["commit", "-q", "-m", message] + (extra or []), check=True, env=env)
+
+    write(workspace / "README.md", "base\n")
+    subprocess.run(git[:3] + ["init", "-q", "-b", "main"], check=True)
+    commit("Base", "2026-01-01T10:00:00-03:00")
+    subprocess.run(git + ["switch", "-q", "-c", "task/PLAN-001-T-01"], check=True)
+    write(workspace / "docs" / "plans" / "PLAN-001-fixture.md", "# Plano\n")
+    commit("T-01: implementa\n\nRefs: T-01", "2026-01-01T10:15:00-03:00")
+    write(workspace / "docs" / "reviews" / "REVIEW-T-01-2026-01-01.md",
+          REVIEW_STATS_TEMPLATE.format(verdict="✅ Aprovado", blocking="", important="", suggestion=""))
+    commit("T-01: review round 1 aprovada\n\nRefs: T-01", "2026-01-01T10:45:00-03:00")
+    subprocess.run(git + ["switch", "-q", "main"], check=True)
+    env = dict(os.environ, GIT_AUTHOR_DATE="2026-01-01T11:00:00-03:00",
+               GIT_COMMITTER_DATE="2026-01-01T11:00:00-03:00")
+    subprocess.run(git + ["merge", "-q", "--no-ff", "task/PLAN-001-T-01",
+                          "-m", "Integra T-01: implementa\n\nRefs: T-01"], check=True, env=env)
+
+
+def check_review_stats_git(report):
+    timings = report["tempos"]
+    got = [(t["plano"], t["tarefa"], t["commits"], t["implementacao_min"], t["review_min"])
+           for t in timings]
+    if not report["git"] or got != [("PLAN-001", "T-01", 2, 15, 45)]:
+        return ["tempos: {!r}".format(got)]
+    return []
+
+
 # --------------------------------------------------------------------------
 # Montagem dos casos
 # --------------------------------------------------------------------------
@@ -1944,6 +2077,57 @@ def build_cases():
                 "exit": 0,
                 "expect": '"commits"',
                 "check_json": check_trace_git,
+            }
+        )
+
+    # -- review_stats: relatorio, nao gate --------------------------------
+    cases.append(
+        {
+            "name": "review_stats_rounds_severidade_eixo",
+            "rule": "—",
+            "script": "review_stats.py",
+            "setup": build_review_stats_project,
+            "argv": lambda w: ["--root", str(w), "--json"],
+            "env": no_git,
+            "exit": 0,
+            "expect": '"bloqueantes_por_eixo"',
+            "check_json": check_review_stats,
+        }
+    )
+    cases.append(
+        {
+            "name": "review_stats_markdown_sem_git",
+            "rule": "—",
+            "script": "review_stats.py",
+            "setup": build_review_stats_project,
+            "argv": lambda w: ["--root", str(w)],
+            "env": no_git,
+            "exit": 0,
+            "expect": "Sem git: o tempo de implementação e de review não foi medido.",
+        }
+    )
+    cases.append(
+        {
+            "name": "review_stats_raiz_inexistente",
+            "rule": "—",
+            "script": "review_stats.py",
+            "setup": lambda w: None,
+            "argv": lambda w: ["--root", str(w / "nao-existe")],
+            "exit": 2,
+            "expect": "raiz nao encontrada",
+        }
+    )
+    if shutil.which("git"):
+        cases.append(
+            {
+                "name": "review_stats_tempo_pelo_merge",
+                "rule": "—",
+                "script": "review_stats.py",
+                "setup": build_review_stats_git_project,
+                "argv": lambda w: ["--root", str(w), "--json"],
+                "exit": 0,
+                "expect": '"tempos"',
+                "check_json": check_review_stats_git,
             }
         )
 

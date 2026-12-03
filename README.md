@@ -71,6 +71,7 @@ Python 3.8+, stdlib apenas, contrato uniforme: **exit 0** aprova, **1** reprova 
 | `hook_gate.py` | Hook `PostToolUse` do plugin: escolhe o validador pelo caminho editado |
 | `status.py` | Estado do pipeline, próxima tarefa elegível e `Status` conferido contra os commits `Refs:` (relatório, não gate) |
 | `trace.py` | Matriz de rastreabilidade e lacunas (relatório) |
+| `review_stats.py` | Rounds por tarefa, recomendação do round 1, findings por severidade e eixo e tempo entre implementação e integração, para medir o pipeline num projeto real (relatório) |
 | `selftest.py` | Suíte dos scripts — roda antes de qualquer mudança neles ser commitada |
 
 `validate_plan.py` e `validate_review.py` rodam por hook do plugin (`hooks/hooks.json`): toda gravação em `docs/plans/` ou `docs/reviews/` dispara o validador, e a reprovação volta ao modelo para correção — o gate não depende de o agente lembrar dele. `validate_ids.py` é chamado por `/leanwork-execute` antes de implementar, porque não depende de edição.

@@ -34,9 +34,21 @@ O plano ataca a convergência: fronteiras declaradas antes de implementar, round
 
 ## 3. Premissas e decisões *(obrigatória se houver)*
 
-> ✅ **Fato medido (2026-12-03):** no `lean-app-observability` (`docs/reviews/`, 2.2.0) há 90 relatórios para 37 tarefas (PLAN-001: 20, PLAN-002: 17), 17.614 linhas no total. Recomendação do round 1: `Bloqueado` em 27 das 37. Três rounds ou mais em 11 tarefas (PLAN-001 T-02: 5; PLAN-002 T-07: 8). Dos 216 findings, 70 são `Bloqueante`, 36 `Importante` e 110 `Sugestão`; dos 70 `Bloqueante`, 68 citam o eixo 4 (66 como eixo principal).
+> ✅ **Linha de base (T-01, 2026-12-03):** `python scripts/review_stats.py --root C:/Projetos/Azure/leanwork/lean-app-observability`, sobre a branch `task/PLAN-002-T-18` do piloto (2.2.0):
+>
+> | Grupo | Tarefas | Relatórios | Rounds/tarefa | Round 1 bloqueado | 3+ rounds | Máx. | Bloqueante | Importante | Sugestão |
+> |---|---|---|---|---|---|---|---|---|---|
+> | PLAN-001 (sem plano no nome) | 20 | 45 | 2,25 | 15 | 4 | 5 | 29 | 24 | 67 |
+> | PLAN-002 | 18 | 46 | 2,56 | 13 | 7 | 8 | 61 | 18 | 64 |
+> | Total | 38 | 91 | 2,39 | 28 | 11 | 8 | 90 | 42 | 131 |
+>
+> `Bloqueante` por eixo principal: eixo 4, 86; eixo 3, 2; eixo 1, 2. Tempo por integração (39 merges `Integra T-XX`), mediana: implementação 15 min, review 28 min. O total (3.336 e 1.641 min) inclui noites e fins de semana e não serve de comparação. Maiores reviews: PLAN-001 T-14, 224 min; PLAN-001 T-16, 173; PLAN-002 T-13, 134; PLAN-002 T-07, 118.
+>
+> A contagem manual que abria esta seção (90 relatórios, 37 tarefas, 27 bloqueadas, 70 `Bloqueante`) ficou abaixo do script por dois motivos, conferidos arquivo a arquivo: o piloto ganhou a review da T-18 do PLAN-002 entre as duas medições, e a contagem manual só lia a severidade pela seção `### Bloqueantes`, perdendo os relatórios compactos que a põem no título (`#### R-01 — Bloqueante — ...`), como os da T-07 e da T-08 do PLAN-002.
 
-> ✅ **Fato medido (2026-12-03):** pelo `git log` do piloto, a T-07 do PLAN-002 teve o commit da implementação às 19:07 (15 min depois da integração da T-06) e a integração às 21:05, depois de oito rounds; a T-10 teve a implementação às 08:59 e a integração às 10:08, depois de quatro rounds. Um round do sensor na T-10 rodou 9 mutações sobre uma suíte de 409 testes .NET e 165 de front.
+> ✅ **Fato medido (2026-12-03):** a T-07 do PLAN-002 teve o commit da implementação às 19:07 e a integração às 21:05, depois de oito rounds; na T-10, um round do sensor rodou 9 mutações sobre uma suíte de 409 testes .NET e 165 de front.
+
+> ✅ **Fato medido (2026-12-03):** o piloto nomeia os relatórios do PLAN-002 com o plano no nome (`REVIEW-PLAN-002-T-XX-...`) para desambiguar `T-XX`, que recomeça a cada plano. A convenção do plugin (`REVIEW_NAME` em `_common.py`) não aceita esse formato: `status.py` e `trace.py` ignoram os 46 relatórios do PLAN-002. O `review_stats.py` aceita os dois formatos; a correção dos outros scripts fica para decisão do usuário.
 
 > ⚠️ **Premissa:** o piloto rodou a 2.2.0. A autoverificação de teste da 2.3.0 (Passo 6 do execute) pode já reduzir parte dos bloqueios; T-01 registra isso para que o ganho da 2.3.0 não seja creditado a este plano.
 
@@ -88,7 +100,7 @@ A Fase 2 só começa depois do ponto de validação da Fase 1 no piloto. `T-02` 
 
 #### T-01 — `review_stats.py` e linha de base do piloto
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** nenhuma
 - **Portas de mão única:** nenhuma
