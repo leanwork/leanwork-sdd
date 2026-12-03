@@ -88,6 +88,9 @@ graph TD
     T08 --> T12
     T11 --> T12
     T12 --> T13[T-13 medição no piloto e release]
+    T01 --> T14[T-14 convenção REVIEW-PLAN-XXX-T-XX nos scripts]
+    T13 --> T15[T-15 limpar os planos e integrar na main]
+    T14 --> T15
 ```
 
 A Fase 2 só começa depois do ponto de validação da Fase 1 no piloto. `T-02` é gate de `T-09`: a premissa (b) foi confirmada na documentação (seção 3).
@@ -397,11 +400,61 @@ Rodar `review_stats.py` no piloto sobre as tarefas executadas com o fluxo novo e
 **Testes a escrever:**
 - *Não aplicável* — documentação e release.
 
+---
+
+### Fase 4 — Correções do piloto e integração
+
+**Objetivo da fase:** corrigir o que o uso real expôs fora do desenho original e integrar na `main` com os planos limpos.
+
+**Critério de conclusão da fase:** `status.py` e `trace.py` leem os relatórios com o plano no nome, e a branch está integrada na `main` com os planos limpos como o usuário definir.
+
+---
+
+#### T-14 — Convenção `REVIEW-PLAN-XXX-T-XX` nos scripts
+
+- **Status:** Pendente
+- **Complexidade:** Média
+- **Depende de:** T-01
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+O piloto nomeia os relatórios com o plano (`REVIEW-PLAN-002-T-07-2026-12-01.md`) porque `T-XX` recomeça a cada plano, e o `status.py` e o `trace.py` ignoram esses relatórios por não casarem com `REVIEW_NAME` (seção 3). A convenção oficial passa a ser `REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD[-roundN].md`, com o formato antigo ainda aceito. `parse_review_name` devolve também o plano; `status.py` e `trace.py` associam o relatório ao plano pelo nome quando ele vem, e no formato antigo mantêm o comportamento atual. `/leanwork-review`, o reviewer, `id-conventions.md`, `folder-conventions.md` e `validate_review.py` passam a usar o nome novo. Executada antes da Fase 1, porque T-06 e T-08 mexem nos mesmos relatórios.
+
+**Critério de aceite (testável):**
+- `status.py` sobre o piloto não lista relatório em `reviews_fora_da_convencao`
+- Com dois planos e a mesma `T-01`, cada relatório com o plano no nome conta só para o seu plano no `status.py` e no `trace.py`
+- Relatório no formato antigo continua lido como hoje
+- Comandos, skill e convenções citam o nome novo como padrão
+
+**Testes a escrever:**
+- *Integration:* fixtures com dois planos e `T-01` repetida, relatórios nos dois formatos, no `status.py` e no `trace.py` do `selftest.py`
+
+---
+
+#### T-15 — Limpar os planos e integrar na `main`
+
+- **Status:** Pendente
+- **Complexidade:** Baixa
+- **Depende de:** T-13, T-14
+- **Portas de mão única:** contrato público — integração na `main`, de onde o plugin é instalado
+
+**Descrição:**
+Pedido do usuário (2026-12-03): "ao final quando integrarmos na main quero que limpe os planos". Antes do merge, confirmar com o usuário o escopo da limpeza — tirar os planos de execução do repositório, ou só os dados do piloto deles — e aplicar. Depois, integrar a branch na `main` pelo fluxo de PR do repositório, com a tag da versão.
+
+**Critério de aceite (testável):**
+- O escopo da limpeza está confirmado pelo usuário, com a fala dele, antes de qualquer remoção
+- A `main` não tem o que o usuário pediu para limpar
+- `selftest.py` e `claude plugin validate .` passam na `main`
+
+**Testes a escrever:**
+- *Não aplicável* — limpeza de documentação e integração.
+
 ## 8. Pontos de validação humana *(obrigatória)*
 
 - [ ] Após **Fase 1** — rodar as próximas tarefas do piloto com a Fase 1 instalada, comparar pelo `review_stats.py` e decidir se a Fase 2 começa
 - [ ] Antes de **T-09** — revisar o resultado de T-02; se a documentação contrariar as premissas, decidir o desenho do modo contínuo
 - [ ] Antes de **T-13** — conferir no piloto que os bugs reais do round 1 continuam aparecendo com a severidade calibrada
+- [ ] Antes de **T-15** — confirmar o escopo da limpeza dos planos e autorizar a integração na `main`
 
 ## 9. Questões em aberto *(opcional)*
 
