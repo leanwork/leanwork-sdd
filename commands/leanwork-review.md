@@ -113,6 +113,8 @@ O review só existe para o resto do pipeline se o plano souber dele. Se houver *
 
 Confirmar com o usuário antes de editar o plano, e avisar se a tarefa estava marcada como `Concluído`: essa é a inconsistência entre estado declarado e estado validado que o `/leanwork-trace` reporta como grave.
 
+**Exceção — `Bloqueante` aceito pelo usuário.** No round 3 ou depois, `Bloqueante` que o usuário aceitou como `Importante` ("Teto de três rounds", opção 2) e que está citado na seção "Decisão do usuário" do relatório não bloqueia: a tarefa fica `Concluído`, sem `**Bloqueio:**`. Se algum `Bloqueante` ficou de fora da decisão, a tarefa é `Bloqueado` como acima.
+
 Sem findings bloqueantes, **não** mexer no plano — `Aprovado com ressalvas` não muda o estado da tarefa. Os `Importante` se corrigem na própria branch, no Passo 7.
 
 O plano é a fonte de verdade do estado: um review bloqueante que não aparece nele é invisível para `/leanwork-pipeline`, e a tarefa segue sendo sugerida como pronta.
@@ -121,8 +123,8 @@ O plano é a fonte de verdade do estado: um review bloqueante que não aparece n
 
 Só com branch de tarefa (Passo 1). Primeiro, commitar na branch o relatório e, se o Passo 6 mexeu nele, o plano — `git add` desses arquivos, mensagem com o trailer `Refs: T-XX`, conferida pelo `check_commit.py` como no `/leanwork-execute`.
 
-- **Com `Bloqueante`, no round 1 ou 2:** a branch fica como está e o trabalho continua nela. Avisar que a correção é commitada na própria `task/PLAN-XXX-T-XX` e que o próximo `/leanwork-review T-XX` é o round seguinte. Não integrar
-- **Com `Bloqueante` no round 3 ou depois:** ver "Teto de três rounds" nos casos especiais. Não disparar o round seguinte
+- **Com `Bloqueante`, no round 1 ou 2:** a branch fica como está e o trabalho continua nela. Avisar que a correção é commitada na própria `task/PLAN-XXX-T-XX` e que o próximo `/leanwork-review T-XX` é o round seguinte. Não integrar. Feita a correção, quem corrige volta a `T-XX` a `Concluído` e remove o `**Bloqueio:**` no mesmo commit, antes do round seguinte
+- **Com `Bloqueante` no round 3 ou depois:** ver "Teto de três rounds" nos casos especiais. Não disparar o round seguinte. Se o usuário aceitou cada `Bloqueante` na seção "Decisão do usuário", conta como sem `Bloqueante` e integra como abaixo
 - **Com `Importante` e sem `Bloqueante`:** corrigir cada `Importante` na própria `task/PLAN-XXX-T-XX` antes de integrar, **sem novo round de review**. Rodar o typecheck/build e a suíte, que precisam ficar verdes, e commitar com o trailer `Refs: T-XX` e os `R-XX` corrigidos no corpo da mensagem (`Corrige R-01, R-02 (REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD)`). `Importante` que não dá para corrigir sem decisão do usuário — muda escopo, pede regra que o PRD não tem, vale mais como tarefa própria — **pausa**: mostrar o finding e perguntar se vira tarefa nova via `planner-leanwork` ou fica registrado no relatório. Depois, integrar como abaixo. `Sugestão` não se corrige por obrigação
 - **Sem `Bloqueante`** (`Aprovado` ou `Aprovado com ressalvas`, com os `Importante` já tratados): `git switch <base>` e `git merge --no-ff task/PLAN-XXX-T-XX`, com a mensagem `Integra T-XX: <título da tarefa>` e o trailer `Refs: T-XX`. Merge sem conflito → `git branch -d task/PLAN-XXX-T-XX`; o `-d` minúsculo recusa apagar o que não foi integrado, e é essa recusa que se quer
 - **Conflito:** `git merge --abort`, voltar para a branch da tarefa e listar os arquivos em conflito. Não resolver por conta própria — resolução de conflito é código novo que nenhuma review leu
@@ -153,7 +155,7 @@ Se já existe `REVIEW-{PLAN-XXX}-{T-XX}-*.md` para a mesma tarefa:
 A review tem no máximo três rounds por tarefa. Se o round 3 ainda tiver `Bloqueante`, o comando **pausa**: não dispara o round 4, não rebaixa nada e não integra. Mostrar os `Bloqueante` com a evidência e perguntar ao usuário qual das três saídas ele quer:
 
 1. **Corrigir e pedir um round extra.** A correção vai na própria branch, e o round 4 roda porque o usuário pediu, com as mesmas regras de delta. O pipeline nunca o dispara sozinho, nem no modo contínuo
-2. **Aceitar como `Importante`.** O relatório do round 3 ganha a seção "Decisão do usuário" do template, citando cada `Bloqueante` aceito, o motivo e a fala do usuário entre aspas. A recomendação passa a `Aprovado com ressalvas`; o finding continua `Bloqueante` no corpo, com a severidade que o verificador deu. O `validate_review.py` aceita essa combinação só no round 3 ou depois e só com a decisão registrada. Depois, integrar pelo Passo 7
+2. **Aceitar como `Importante`.** O relatório do round 3 ganha a seção "Decisão do usuário" do template, citando cada `Bloqueante` aceito, o motivo e a fala do usuário entre aspas. A recomendação passa a `Aprovado com ressalvas`; o finding continua `Bloqueante` no corpo, com a severidade que o verificador deu. O `validate_review.py` aceita essa combinação só no round 3 ou depois e só com a decisão registrada. No plano, a `T-XX` fica `Concluído`, sem `**Bloqueio:**` (Passo 6, exceção). Depois, integrar pelo Passo 7
 3. **Abrir tarefa nova.** A correção vira tarefa via `planner-leanwork`. A `T-XX` fica `Bloqueado`, com o `**Bloqueio:**` apontando para os `R-XX` e para a tarefa nova, e a branch não é integrada até o usuário decidir
 
 A escolha é do usuário em qualquer modo de execução. O orquestrador não escolhe por ele, nem para não interromper o fluxo.

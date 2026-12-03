@@ -298,6 +298,18 @@ def accepted_after_ceiling(path, lines, mask, recommendation, blockers, diagnost
     section, _ = section_of(lines, mask, ("decisão do usuário", "decisao do usuario"))
     if section is None:
         return False
+    title = strip_decoration(HEADING.match(section[0]).group("text")).lower()
+    if not title.startswith(("decisão do usuário", "decisao do usuario")):
+        return False
+    if recommendation == "Bloqueado":
+        # Nada e rebaixado: a secao so registra a decisao (parcial ou ainda por
+        # vir). Antes do teto, e so aviso - checagem nova nasce como WARN.
+        if round_number(path) < CEILING_ROUND:
+            diagnostics.warn(
+                "secao 'Decisão do usuário' no round {}: o usuario rebaixa "
+                "Bloqueante so a partir do round 3".format(round_number(path))
+            )
+        return False
     if round_number(path) < CEILING_ROUND:
         diagnostics.error(
             "secao 'Decisão do usuário' no round {}: o usuario rebaixa Bloqueante "

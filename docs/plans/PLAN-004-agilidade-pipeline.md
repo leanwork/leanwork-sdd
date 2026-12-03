@@ -63,7 +63,7 @@ O plano ataca a convergência: fronteiras declaradas antes de implementar, round
 Decisões já tomadas (não reabrir sem passar pelo ponto de validação humana correspondente):
 
 - **Decisão:** a entrevista e o planejamento ficam como estão. O usuário relatou que a iteração com o modelo perguntando e refinando foi o que funcionou melhor.
-- **Decisão (usuário, 2026-12-03: "Mutação: manter"):** o sensor de discriminação por mutação fica. Muda quando ele procura (uma passada exaustiva no round 1 e, nos rounds seguintes, só no código novo do delta) e o que conta como `Bloqueante`.
+- **Decisão (usuário, 2026-12-03: "Mutação: manter"):** o sensor de discriminação por mutação fica. Muda quando ele procura (uma passada exaustiva no round 1 e, nos rounds seguintes, só no código novo do delta e nos sobreviventes do round anterior) e o que conta como `Bloqueante`. *(Ajuste do usuário, 2026-12-03, na review da T-06: "Repetir os sobreviventes" — quando a correção só fortalece o teste, o ponto não entra no delta, e repetir a mutação nele é o que confere o finding.)*
 - **Decisão (usuário, 2026-12-03: "Teto de rounds: 3"):** a review tem no máximo três rounds por tarefa. O que o round 3 ainda bloquear vai ao usuário, que decide entre corrigir com um round extra pedido por ele, aceitar como `Importante` com o motivo registrado ou abrir tarefa nova. O pipeline não dispara round 4 sozinho.
 - **Decisão (usuário, 2026-12-03: "fazer clear em cada rodada, a nao ser que a implementação e review executem em contextos limpos fazendo com que a principal fique enxuta"):** o modo contínuo só existe se implementador e verificador rodarem em contextos limpos e o contexto principal guardar só o resumo de cada tarefa. Sem essa garantia (T-02), não há modo contínuo: cada tarefa é uma rodada, com `/clear` entre elas, como hoje. Com a garantia, não há orçamento de N tarefas nem `/clear` obrigatório. O modo é opt-in: `/leanwork-execute T-XX` continua executando uma tarefa só.
 - **Decisão (usuário, 2026-12-03: "Importante que o fluxo pause quando precisar de decisão humana"):** em qualquer modo, decisão que é do usuário pausa o fluxo e vira pergunta. O orquestrador nunca a toma no lugar dele, nem para não interromper o modo contínuo.
@@ -222,14 +222,13 @@ Hoje o sensor amostra mutações, e cada round amostra outras. No round 1, o ver
 
 #### T-06 — Rounds seguintes por delta e teto de três rounds
 
-- **Status:** Bloqueado
-- **Bloqueio:** R-01, R-02 (REVIEW-PLAN-004-T-06-2026-12-03)
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-05
 - **Portas de mão única:** nenhuma
 
 **Descrição:**
-Os rounds 2 e 3 conferem os findings do round anterior e o diff desde o commit revisado nele, que passa a constar no cabeçalho do relatório. O sensor roda só nos pontos de decisão novos do delta. Não há nova busca ampla. Se o round 3 ainda tiver `Bloqueante`, o comando **pausa** e não dispara round 4: mostra os findings e pergunta ao usuário se corrige e pede um round extra, aceita como `Importante` com o motivo registrado no relatório, ou abre tarefa nova.
+Os rounds 2 e 3 conferem os findings do round anterior e o diff desde o commit revisado nele, que passa a constar no cabeçalho do relatório. O sensor roda nos pontos de decisão novos do delta e repete a mutação nos sobreviventes do round anterior, para conferir os findings. Não há nova busca ampla. Se o round 3 ainda tiver `Bloqueante`, o comando **pausa** e não dispara round 4: mostra os findings e pergunta ao usuário se corrige e pede um round extra, aceita como `Importante` com o motivo registrado no relatório, ou abre tarefa nova.
 
 **Critério de aceite (testável):**
 - O template do relatório tem o campo do commit revisado

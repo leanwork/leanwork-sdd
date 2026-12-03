@@ -157,7 +157,7 @@ Verificação dos cenários Gherkin que a tarefa prometeu validar.
 
 ## Sensor de discriminação
 
-**Busca:** [round 1 — todos os pontos de decisão das `RN`/`CA` da tarefa, única busca ampla | round 2+ — sobreviventes do round anterior e pontos novos da correção]
+**Busca:** [round 1 — todos os pontos de decisão das `RN`/`CA` da tarefa, única busca ampla | round 2+ — sobreviventes do round anterior e pontos de decisão novos do delta desde o commit revisado]
 **Risco:** [padrão | alto (dinheiro / auth / integridade de dados) — ferramenta da stack: nome ou "não há"]
 **Isolamento:** [git worktree | cópia em diretório temporário]
 **Resultado:** [N pontos enumerados — M mortos, S sobreviventes, C cobertos por outro ponto]
