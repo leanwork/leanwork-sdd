@@ -202,8 +202,7 @@ Hoje o sensor amostra mutações, e cada round amostra outras. No round 1, o ver
 
 #### T-05 — Severidade calibrada e `Importante` sem novo round
 
-- **Status:** Bloqueado
-- **Bloqueio:** R-01 (REVIEW-PLAN-004-T-05-2026-12-03)
+- **Status:** Concluído
 - **Complexidade:** Baixa
 - **Depende de:** T-04
 - **Portas de mão única:** nenhuma
@@ -217,7 +216,7 @@ Hoje o sensor amostra mutações, e cada round amostra outras. No round 1, o ver
 - `/leanwork-review`, Passo 7, integra com `Importante` corrigido sem novo round
 
 **Testes a escrever:**
-- *Não aplicável* — regra em markdown; `validate_review.py` não muda (continua cobrando `Bloqueante` → `Bloqueado`).
+- *Integration:* casos do `validate_review.py` no `selftest.py`, pela decisão "Ajustar o gate" (seção 3): `review_sensor_sem_regra_aceita_importante`, `review_sensor_sem_regra_aceita_bloqueante`, `review_sensor_com_regra_exige_bloqueante`, `review_sensor_celula_vazia_exige_bloqueante`, `review_sensor_hifen_exige_bloqueante`, `review_sensor_cabecalho_com_espacos`, `review_sensor_linha_curta_sem_traceback` e `review_sensor_sem_regra_recusa_sugestao`. A regra em markdown se verifica no piloto. `Bloqueante` continua levando a `Bloqueado`.
 
 ---
 

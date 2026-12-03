@@ -129,21 +129,23 @@ Os testes existem, cobrem o que importa, e passam?
 
 - **Teste cobre o teste**: assertions tautológicas como `Assert.Equal(result, result)`. Bloqueante.
 - **Mutante sobrevivente**: o defeito injetado passou pela suíte. Bloqueante quando o ponto realiza uma `RN-XX` ou um `CA-XX` da tarefa, ou o piso de segurança — e o finding aponta a asserção fraca, não a mutação.
-
-**O que desce para `Importante`.** Sobrevivente nestes pontos não bloqueia, desde que nenhuma `RN-XX` nem `CA-XX` da tarefa fixe o valor mutado; quando fixa (o `CA-XX` cita a mensagem, a `RN-XX` fixa a ordem), volta a ser `Bloqueante`:
-
-- rótulo e texto de interface (botão, título, mensagem que o cenário não cita)
-- atributo de acessibilidade (`aria-*`, `alt`, `role`)
-- ordenação visual (ordem de colunas, de itens de menu, de campos)
-- constante que nenhuma `RN-XX` fixa (cor, tamanho de página padrão, intervalo de atualização de tela)
-
-Na tabela do sensor, a linha desse sobrevivente leva `—` na coluna RN/CA; é por ela que o `validate_review.py` aceita o finding `Importante`. `Importante` se corrige na mesma branch antes da integração, com a suíte verde, sem novo round de review.
 - **Nome do teste carrega o cenário, a asserção não**: `CA_04_Compra_decrementa_estoque` cujo corpo só verifica `status == 200`. O nome declara intenção, a asserção declara o que foi verificado — quando divergem, vale a asserção. Bloqueante para o `CA-XX` correspondente.
 - **Asserção só de chamada**: `verify(repo.save(x))` / `expect(spy).toHaveBeenCalled()` como única verificação de um CA sobre resultado. Importante.
 - **Teste comentado ou marcado com `Skip` sem justificativa**: Bloqueante. Test com skip precisa de justificativa em comentário (referência a issue, motivo).
 - **Teste sem assertion**: arrange/act sem verificação. Bloqueante.
 - **Teste de integração que não vai ao banco/serviço real**: é teste de unit travestido. Importante.
 - **Apenas caminho feliz coberto**: faltam cenários de erro listados em CA. Importante a Bloqueante.
+
+### O que desce para `Importante`
+
+Sobrevivente nestes pontos não bloqueia, desde que nenhuma `RN-XX` nem `CA-XX` da tarefa fixe o valor mutado; quando fixa (o `CA-XX` cita a mensagem, a `RN-XX` fixa a ordem), volta a ser `Bloqueante`:
+
+- rótulo e texto de interface (botão, título, mensagem que o cenário não cita)
+- atributo de acessibilidade (`aria-*`, `alt`, `role`)
+- ordenação visual (ordem de colunas, de itens de menu, de campos)
+- constante que nenhuma `RN-XX` fixa (cor, tamanho de página padrão, intervalo de atualização de tela)
+
+Na tabela do sensor, a linha desse sobrevivente leva `—` na coluna RN/CA, e só o travessão: célula vazia ou outro sinal continua exigindo `Bloqueante` no `validate_review.py`. Ponto do piso de segurança leva `Piso`, nunca `—`. `Importante` se corrige na mesma branch antes da integração, com a suíte verde, sem novo round de review.
 
 ### Calibragem por tipo de tarefa
 

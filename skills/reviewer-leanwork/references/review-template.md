@@ -167,7 +167,7 @@ Verificação dos cenários Gherkin que a tarefa prometeu validar.
 | 2 | `src/servico.ext:58` — mesma guarda de saldo, reusada | RN-05 | — | ➖ Coberto por #1 |
 | 3 | `src/handler.ext:15` — notificação obrigatória | CA-06 | Chamada a `notificar()` removida | ❌ Sobreviveu → R-01 |
 
-*Uma linha por ponto enumerado, não só os sobreviventes: a lista inteira é o que prova que a busca foi exaustiva. Cada sobrevivente aponta o `R-XX` que gerou — sobrevivente em ponto de `RN`/`CA` da tarefa ou do piso de segurança é `Bloqueante`; com `—` na coluna RN/CA (rótulo, texto, `aria-*`, ordenação visual, constante que nenhuma `RN-XX` fixa) é `Importante`. O finding acusa a asserção fraca, não a mutação.*
+*Uma linha por ponto enumerado, não só os sobreviventes: a lista inteira é o que prova que a busca foi exaustiva. Cada sobrevivente aponta o `R-XX` que gerou — sobrevivente em ponto de `RN`/`CA` da tarefa ou do piso de segurança é `Bloqueante`; com `—` na coluna RN/CA (rótulo, texto, `aria-*`, ordenação visual, constante que nenhuma `RN-XX` fixa) é `Importante`. Ponto do piso de segurança leva `Piso` na coluna, nunca `—`. O finding acusa a asserção fraca, não a mutação.*
 
 *Quando o sensor não rodou (sem suíte executável, suíte vermelha, repositório em rebase, ambiente sem execução de código), manter a seção e escrever a razão no lugar da tabela. Ausência declarada é informação; seção omitida é silêncio que passa por aprovação.*
 

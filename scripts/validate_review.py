@@ -100,7 +100,7 @@ SURVIVOR_ROW = re.compile(r"^\s*\|.*Sobreviveu", re.IGNORECASE)
 REFERENCED_FINDING = re.compile(r"R-\d{2,}")
 TABLE_ROW = re.compile(r"^\s*\|")
 RULE_COLUMN = "rn/ca"
-NO_RULE = {"", "-", "—", "–", "n/a"}
+NO_RULE = "—"
 
 
 class Block:
@@ -391,7 +391,8 @@ def check_sensor(lines, mask, findings, diagnostics):
     }
 
     # Tabela no formato com a coluna RN/CA: sobrevivente em ponto que nenhuma
-    # RN/CA da tarefa fixa (celula vazia ou travessao) pode ser Importante.
+    # RN/CA da tarefa fixa (travessao, e so ele) pode ser Importante. Celula
+    # vazia nao conta: coluna esquecida em branco nao rebaixa ninguem.
     # Sem a coluna (formato anterior), todo sobrevivente segue Bloqueante.
     rule_index = None
 
@@ -408,7 +409,7 @@ def check_sensor(lines, mask, findings, diagnostics):
         kind = "Bloqueante"
         if rule_index is not None:
             cells = table_cells(line)
-            if rule_index < len(cells) and cells[rule_index].lower() in NO_RULE:
+            if rule_index < len(cells) and cells[rule_index] == NO_RULE:
                 accepted = blockers | importants
                 kind = "Bloqueante nem Importante"
         referenced = REFERENCED_FINDING.findall(line)

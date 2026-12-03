@@ -1828,15 +1828,31 @@ def build_cases():
         "| 2 | `src/modulo1.py:30` | Retorno trocado de 200 para 204 | ✅ Morto |\n"
     )
 
-    def sensor_rule_table(rule_cell):
+    def sensor_rule_table(rule_cell, header="RN/CA", survivor_row=None):
+        row = survivor_row or (
+            "| 2 | `src/modulo1.py:30` — rótulo do botão | " + rule_cell
+            + " | Texto do rótulo trocado | ❌ Sobreviveu → R-01 |\n"
+        )
         return swap(
             old_sensor_table,
-            "| # | Ponto (arquivo:linha) | RN/CA | Mutação aplicada | Morto? |\n"
+            "| # | Ponto (arquivo:linha) | " + header + " | Mutação aplicada | Morto? |\n"
             "|---|---|---|---|---|\n"
             "| 1 | `src/modulo1.py:42` — guarda de saldo | RN-01 | `saldo > 0` invertida para `saldo >= 0` | ✅ Morto |\n"
-            "| 2 | `src/modulo1.py:30` — rótulo do botão | " + rule_cell
-            + " | Texto do rótulo trocado | ❌ Sobreviveu → R-01 |\n",
+            + row,
         )
+
+    def chain(*steps):
+        def apply(text):
+            for step in steps:
+                text = step(text)
+            return text
+        return apply
+
+    as_blocker = chain(
+        swap("### 🟡 Importantes", "### 🔴 Bloqueantes"),
+        swap("⚠️ Aprovado com ressalvas", "⛔ Bloqueado"),
+    )
+    as_suggestion = swap("### 🟡 Importantes", "### 🟢 Sugestões")
 
     cases.append(
         review_case(
@@ -1854,6 +1870,60 @@ def build_cases():
             sensor_rule_table("RN-01"),
             1,
             "aponta para R-01, que nao e Bloqueante",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_sensor_sem_regra_aceita_bloqueante",
+            "—",
+            chain(as_blocker, sensor_rule_table("—")),
+            0,
+            "0 error(s)",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_sensor_celula_vazia_exige_bloqueante",
+            "mutante sobrevivente com a coluna RN/CA em branco apontando para finding Importante",
+            sensor_rule_table(""),
+            1,
+            "aponta para R-01, que nao e Bloqueante",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_sensor_hifen_exige_bloqueante",
+            "mutante sobrevivente com hífen, e não travessão, na coluna RN/CA apontando para finding Importante",
+            sensor_rule_table("-"),
+            1,
+            "aponta para R-01, que nao e Bloqueante",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_sensor_cabecalho_com_espacos",
+            "—",
+            sensor_rule_table("—", header="RN / CA"),
+            0,
+            "0 error(s)",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_sensor_linha_curta_sem_traceback",
+            "linha de sobrevivente mais curta que o cabeçalho, apontando para finding Importante",
+            sensor_rule_table("—", survivor_row="| 2 | ❌ Sobreviveu → R-01 |\n"),
+            1,
+            "aponta para R-01, que nao e Bloqueante",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_sensor_sem_regra_recusa_sugestao",
+            "mutante sobrevivente sem RN/CA apontando para finding Sugestão",
+            chain(as_suggestion, sensor_rule_table("—")),
+            1,
+            "nao e Bloqueante nem Importante",
         )
     )
     cases.append(
