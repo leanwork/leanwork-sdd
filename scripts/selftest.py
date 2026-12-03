@@ -988,6 +988,19 @@ def check_payload_stale_commit(report):
     return problems
 
 
+def check_payload_missing_source(report):
+    """Sem PRD, RN e CA saem sem texto e sem recorte; a ADR, que tem origem, sai inteira."""
+    ids = {item["id"]: item for item in report["ids"]}
+    problems = []
+    for identifier in ("RN-01", "CA-01"):
+        item = ids.get(identifier) or {}
+        if (item.get("texto"), item.get("recorte"), item.get("origem")) != (None, None, None):
+            problems.append("{} com texto sem origem: {!r}".format(identifier, item))
+    if (ids.get("ADR-01") or {}).get("recorte") != "secao":
+        problems.append("ADR-01: {!r}".format(ids.get("ADR-01")))
+    return problems
+
+
 def check_payload_implementer(report):
     problems = []
     if report["modo"] != "implementador":
@@ -2865,6 +2878,21 @@ def build_cases():
         lambda w: ["T-01", "--plan", payload_plan(w), "--root", str(w / "nao-existe")], 2,
         "raiz nao encontrada", env=no_git, reject=["# Payload do"],
     ))
+    no_prd = traceable_setup(build_traceable_plan(), prd=None)
+    cases.append(payload_case(
+        "review_payload_origem_ausente_markdown", no_prd, payload_argv(), 0,
+        ["### RN-01 (regra) — origem não encontrada",
+         "Texto não resolvido: artefato de origem ausente, ID não verificado.",
+         "### CA-01 (cenário) — origem não encontrada",
+         "### ADR-01 (decisão) — `docs/architecture/proposta-arquitetural.md`",
+         "WARN verificacao de RN pulada",
+         "review_payload: 0 error(s)"],
+        env=no_git, reject=["Traceback"],
+    ))
+    cases.append(payload_case(
+        "review_payload_origem_ausente_json", no_prd, payload_argv("--json"), 0, '"ids"',
+        env=no_git, check_json=check_payload_missing_source,
+    ))
     cases.append(payload_case(
         "review_payload_sem_git_avisa", traceable, payload_argv(), 0,
         ["WARN sem git", "#### T-01 — Tarefa número 1", "**RN-01:** o saldo nunca fica negativo"],
@@ -2893,7 +2921,7 @@ def build_cases():
                 "- **Stack:** Python — fonte: fixture",
                 "o round 1 é a única busca ampla",
                 "Risco derivado de: RN-01, RN-03.",
-                "0 warning(s)",
+                "review_payload: 0 error(s), 0 warning(s)",
             ],
             reject=["a busca ampla já foi feita", "base_nova.py", "outro/CLAUDE.md",
                     PAYLOAD_REASONING, "Fonte: comitê de risco", "ADR-02"],
@@ -2935,6 +2963,23 @@ def build_cases():
             lambda w: build_payload_project(w, rounds=2, revised="deadbee"),
             payload_argv("--round", "2", "--json"), 0, '"round_anterior"',
             check_json=check_payload_stale_commit,
+        ))
+        cases.append(payload_case(
+            "review_payload_round2_commit_inexistente_markdown",
+            lambda w: build_payload_project(w, rounds=2, revised="deadbee"),
+            payload_argv("--round", "2", "--stack", "Python"), 0,
+            ["- **Commit revisado nele:** `deadbee`",
+             "Delta não calculado: o commit `deadbee` não existe no git.",
+             "WARN commit revisado deadbee nao encontrado no git"],
+            reject=["(delta vazio)"],
+        ))
+        cases.append(payload_case(
+            "review_payload_adr_so_em_tabela_markdown", build_payload_project,
+            payload_argv("--implementador", task="T-02"), 0,
+            ["### ADR-03 (decisão) — `docs/architecture/proposta-arquitetural.md`\n\n"
+             "Fora do formato esperado: segue a linha que cita o ID.\n\n"
+             "| ADR-03 | fila de saída |"],
+            reject=["Texto não resolvido"],
         ))
         cases.append(payload_case(
             "review_payload_round2_sem_relatorio", build_payload_project,
