@@ -243,11 +243,10 @@ Os rounds 2 e 3 conferem os findings do round anterior e o diff desde o commit r
 
 #### T-07 — `review_payload.py` monta o payload do verificador
 
-- **Status:** Bloqueado
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-01
 - **Portas de mão única:** nenhuma
-- **Bloqueio:** R-01 (REVIEW-PLAN-004-T-07-2026-12-03-round2)
 
 **Descrição:**
 Hoje o orquestrador copia à mão a tarefa, o texto de cada ID declarado, o diff e a saída do `check_commit.py` de cada commit. `scripts/review_payload.py T-XX --plan <plano>` gera o payload em markdown: a tarefa na íntegra, o texto de cada `RN`/`CA`/`ADR`/`UI` resolvido na origem, o `git diff --stat` e a branch, o resultado do `check_commit.py` por commit e, com `--round N`, o relatório anterior e o commit revisado nele. Com `--implementador`, monta o payload de T-09.
