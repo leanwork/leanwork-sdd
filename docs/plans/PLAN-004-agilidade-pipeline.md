@@ -243,7 +243,7 @@ Os rounds 2 e 3 conferem os findings do round anterior e o diff desde o commit r
 
 #### T-07 — `review_payload.py` monta o payload do verificador
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-01
 - **Portas de mão única:** nenhuma

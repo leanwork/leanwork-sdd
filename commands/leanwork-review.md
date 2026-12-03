@@ -56,22 +56,24 @@ Despachar um sub-agente **read-only sobre a árvore do projeto**, instruído a a
 
 A única escrita permitida ao verificador é o **scratch isolado do sensor de discriminação** (eixo 4), fora da árvore do projeto. O protocolo de `discrimination-sensor.md` existe justamente para que a mutação nunca alcance a worktree do usuário, e o passo de verificação de isolamento é o que sustenta a garantia.
 
-**Payload do verificador.** O sub-agente não herda esta conversa, então o payload precisa ser autossuficiente: nada nele pode dizer "a tarefa que acabamos de discutir". Enumerar, item a item:
+**Payload do verificador.** O sub-agente não herda esta conversa, então o payload precisa ser autossuficiente: nada nele pode dizer "a tarefa que acabamos de discutir". Gerá-lo com o script, não à mão:
 
-1. A tarefa `T-XX` **copiada na íntegra** do plano — campos, critérios de aceite e testes a escrever, não o resumo dela
-2. O **texto integral** de cada `RN-XX`, `CA-XX`, `ADR-XX` e `UI-XX` que a tarefa declara, copiado do artefato de origem. Referência por código não serve: o sub-agente não tem o PRD em contexto
-3. O diff sob review — com branch de tarefa, a saída de `git diff <base>...task/PLAN-XXX-T-XX` e o nome da branch, para o verificador ler os arquivos inteiros nela
-4. A stack detectada **e a fonte dela** (Passo 3)
-5. Os padrões lidos do `CLAUDE.md` da raiz e do módulo afetado
-6. Quando for round N+1, o relatório do round anterior e o **delta**: `git diff <commit revisado>..task/PLAN-XXX-T-XX`, a partir do `**Commit revisado:**` do cabeçalho dele. O diff completo da tarefa continua disponível para leitura, mas o que se revisa é o delta e os findings anteriores
-7. A saída do `check_commit.py` para cada commit da tarefa — os que citam a `T-XX` (`git log --grep "T-XX" --format=%h`), um por um:
+```bash
+python "${CLAUDE_PLUGIN_ROOT}/scripts/review_payload.py" T-XX --plan docs/plans/PLAN-XXX-nome.md --base <base> --round <N> --stack "<stack> — fonte: <fonte>"
+```
 
-   ```bash
-   python "${CLAUDE_PLUGIN_ROOT}/scripts/check_commit.py" --message "$(git log -1 --format=%B <hash>)" --plan docs/plans/PLAN-XXX-nome.md
-   ```
+`--base` é a branch base da tarefa (`templates/id-conventions.md`, "Branch de tarefa"); sem ele, o script usa a branch padrão do remoto ou `main`/`master`. `--branch` só quando a branch não segue `task/PLAN-XXX-T-XX`. Exit 1 é PARE: um ID declarado não existe na origem — reportar o gap, como no gate de rastreabilidade. Exit 2 é uso (tarefa, branch ou relatório do round anterior não encontrados). O payload vai ao sub-agente como o script o gerou, sem resumo e sem acréscimo além do que a lista abaixo diz. Ele traz:
 
-   Sem commit ainda, enviar "sem commit — trailer não verificável" em vez da saída. É o insumo do eixo 2: o verificador interpreta, não reconfere à mão
-8. A instrução de **executar o sensor de discriminação** do eixo 4, com o risco derivado das `RN-XX` que a tarefa declara em `Implementa:` — é o verificador quem roda o sensor, porque é ele quem tem o código sob review em contexto. No round 1, o payload diz com estas palavras que **o round 1 é a única busca ampla**: o verificador enumera todos os pontos de decisão das `RN-XX` e `CA-XX` da tarefa, muta cada um e reporta todos os sobreviventes de uma vez, porque não haverá nova busca no round seguinte. No round N+1, o payload diz que a busca ampla já foi feita e que o sensor roda só nos pontos que sobreviveram no round anterior, para conferir os findings, e nos pontos de decisão novos do delta (`discrimination-sensor.md`, passo 3)
+1. A tarefa `T-XX` **na íntegra**, como está no plano — campos, critérios de aceite e testes a escrever
+2. O **texto integral** de cada `RN-XX`, `CA-XX`, `ADR-XX` e `UI-XX` que a tarefa declara, resolvido no artefato de origem. Referência por código não serve: o sub-agente não tem o PRD em contexto
+3. A branch, a base, o `git diff --stat <base>...task/PLAN-XXX-T-XX` e o **commit revisado** (último commit da branch), para o verificador ler os arquivos inteiros nela e o relatório levar o hash no cabeçalho
+4. A stack **e a fonte dela** (Passo 3), passada em `--stack`. Sem `--stack`, o script avisa e a seção fica de fora
+5. Os `CLAUDE.md` a ler na íntegra: o da raiz e os dos diretórios que o diff toca
+6. Quando for round N+1 (`--round N+1`), o relatório do round anterior na íntegra, o `**Commit revisado:**` dele e o `git diff --stat` do **delta** desde esse commit. O diff completo da tarefa continua disponível para leitura, mas o que se revisa é o delta e os findings anteriores. Relatório anterior sem o campo: o script avisa, e o delta é deduzido pelo `git log`, com aviso no chat
+7. A saída do `check_commit.py` para cada commit da branch que cita a `T-XX`, com hash e assunto — o corpo da mensagem não entra. Sem commit, "trailer não verificável". É o insumo do eixo 2: o verificador interpreta, não reconfere à mão
+8. A instrução de **executar o sensor de discriminação** do eixo 4, com o risco derivado das `RN-XX` de `Implementa:` — é o verificador quem roda o sensor, porque é ele quem tem o código sob review em contexto. No round 1, o payload diz com estas palavras que **o round 1 é a única busca ampla**: o verificador enumera todos os pontos de decisão das `RN-XX` e `CA-XX` da tarefa, muta cada um e reporta todos os sobreviventes de uma vez, porque não haverá nova busca no round seguinte. No round N+1, diz que a busca ampla já foi feita e que o sensor roda só nos pontos que sobreviveram no round anterior, para conferir os findings, e nos pontos de decisão novos do delta (`discrimination-sensor.md`, passo 3)
+
+Sem execução de código, montar os mesmos oito itens à mão e avisar no chat que o payload não passou pelo script.
 
 O sensor exige capacidade de executar comandos (git e o runner de testes da stack). Se o sub-agente não tiver essa capacidade no ambiente, ele não improvisa: devolve a seção "Sensor de discriminação" registrando que não rodou e por quê, como manda `discrimination-sensor.md`. Ausência declarada é informação; seção omitida é silêncio que passa por aprovação.
 

@@ -736,6 +736,298 @@ def check_review_stats_git(report):
     return []
 
 
+PAYLOAD_REASONING = "RACIOCINIO-DA-IMPLEMENTACAO"
+
+PAYLOAD_PRD = """# PRD-001 — Fixture do payload
+
+## 7. Contexto
+
+A RN-01 aparece aqui antes de ser definida, e esta linha não é a regra.
+
+## 8. Regras de negócio
+
+- **RN-01:** o saldo nunca fica negativo
+  - inclui a tarifa do saque
+- **RN-02:** o limite diário é 500
+
+| ID | Regra |
+|---|---|
+| RN-04 | saque exige conta ativa |
+| RN-03 | saque noturno limitado a 100 |
+Fonte: comitê de risco.
+
+## 9. Critérios de aceite
+
+```gherkin
+Funcionalidade: Saque
+
+  Cenário [CA-01]: saque dentro do saldo
+    Dado que o cliente tem saldo (RN-01)
+    Quando ele saca um valor menor
+    Então o saque é aceito
+
+  Cenário [CA-02]: saque acima do saldo
+    Dado que o cliente tem saldo (RN-01)
+    Então o saque é recusado
+
+  Esquema do Cenário [CA-03]: limite noturno
+    Dado o limite de <limite>
+    Quando ele saca <valor>
+    Então o resultado é <resultado>
+
+  Exemplos:
+    | limite | valor | resultado |
+    | 100    | 101   | recusado  |
+
+  Cenário [CA-04]: depois do esquema
+    Então nada muda
+```
+"""
+
+PAYLOAD_ARCHITECTURE = """# Proposta Arquitetural — Fixture do payload
+
+## 5. Decisões arquiteturais
+
+### ADR-01: Separar domínio de infraestrutura
+
+Contexto, decisão e consequências.
+
+### ADR-02: Cache em memória
+
+Texto da ADR-02.
+
+## 6. Resumo
+
+| ADR | Resumo |
+|---|---|
+| ADR-03 | fila de saída |
+"""
+
+PAYLOAD_EXPECTED = {
+    "RN-01": "- **RN-01:** o saldo nunca fica negativo\n  - inclui a tarifa do saque",
+    "RN-03": "| RN-03 | saque noturno limitado a 100 |",
+    "CA-01": "Cenário [CA-01]: saque dentro do saldo\n"
+             "  Dado que o cliente tem saldo (RN-01)\n"
+             "  Quando ele saca um valor menor\n"
+             "  Então o saque é aceito",
+    "CA-03": "Esquema do Cenário [CA-03]: limite noturno\n"
+             "  Dado o limite de <limite>\n"
+             "  Quando ele saca <valor>\n"
+             "  Então o resultado é <resultado>\n"
+             "\n"
+             "Exemplos:\n"
+             "  | limite | valor | resultado |\n"
+             "  | 100    | 101   | recusado  |",
+    "ADR-01": "### ADR-01: Separar domínio de infraestrutura\n\n"
+              "Contexto, decisão e consequências.",
+}
+
+
+def build_payload_plan():
+    """T-01 cita duas regras (uma em tabela), um cenario e um esquema, uma ADR e
+    uma tela; T-02 cita uma ADR que so aparece numa tabela."""
+    plan = build_plan(task_count=2)
+    plan = plan.replace(
+        "- **Depende de:** nenhuma\n",
+        "- **Depende de:** nenhuma\n"
+        "- **Implementa:** RN-01, RN-03\n"
+        "- **Valida:** CA-01, CA-03\n"
+        "- **Decisões base:** ADR-01\n"
+        "- **Telas:** UI-01 (default, vazio)\n",
+        1,
+    )
+    plan = plan.replace(
+        "- **Depende de:** T-01\n", "- **Depende de:** T-01\n- **Decisões base:** ADR-03\n", 1
+    )
+    # T-02 termina colada no heading seguinte: a ultima linha dela e conteudo.
+    return plan.replace(
+        "módulo 2 rejeita entrada vazia\n\n## 8.", "módulo 2 rejeita entrada vazia\n## 8.", 1
+    )
+
+
+def build_payload_project(workspace, rounds=1, revised=None):
+    """Projeto git com base `main` e a branch `task/PLAN-001-T-01`.
+
+    Na base, antes da branch, um commit que cita T-01 (nao e da branch). Na
+    branch, em ordem: trailer valido com o raciocinio do autor no corpo (nao
+    pode chegar ao payload), T-01 sem trailer, `T-010` (outra numeracao),
+    T-02 (outra tarefa) e T-01 com T-99, que nao existe no plano. `CLAUDE.md`
+    na raiz, em `src/` (tocado pelo diff) e em `outro/` (nao tocado).
+
+    Com `rounds` 2 ou 3, cada round anterior tem relatorio com o commit
+    revisado e um commit de correcao depois dele. Ha tambem um relatorio de
+    round 2 de outro plano e um do formato antigo, que nao podem ser escolhidos.
+    `revised` substitui o commit revisado do ultimo relatorio. Depois de tudo,
+    a `main` avanca com um arquivo que nao pode aparecer no diff.
+    """
+    traceable_setup(build_payload_plan(), prd=PAYLOAD_PRD,
+                    architecture=PAYLOAD_ARCHITECTURE)(workspace)
+    write(workspace / "CLAUDE.md", "# Raiz\n")
+    write(workspace / "src" / "CLAUDE.md", "# Modulo src\n")
+    write(workspace / "outro" / "CLAUDE.md", "# Modulo fora do diff\n")
+    git = ["git", "-C", str(workspace), "-c", "user.name=selftest",
+           "-c", "user.email=selftest@example.invalid", "-c", "commit.gpgsign=false"]
+
+    def commit(message):
+        subprocess.run(git + ["add", "."], check=True)
+        subprocess.run(git + ["commit", "-q", "-m", message], check=True)
+
+    def head():
+        return subprocess.run(git + ["rev-parse", "--short", "HEAD"], check=True,
+                              stdout=subprocess.PIPE, universal_newlines=True).stdout.strip()
+
+    subprocess.run(git[:3] + ["init", "-q", "-b", "main"], check=True)
+    commit("Base")
+    write(workspace / "src" / "anterior.py", "a = 0\n")
+    commit("Trabalho anterior na base\n\nRefs: T-01")
+    subprocess.run(git + ["switch", "-q", "-c", "task/PLAN-001-T-01"], check=True)
+    write(workspace / "src" / "saque.py", "def sacar(saldo, valor):\n    return saldo >= valor\n")
+    commit("Implementa o saque\n\nEscolhi >= porque {}.\n\nRefs: T-01, CA-01".format(
+        PAYLOAD_REASONING))
+    write(workspace / "src" / "extrato.py", "x = 1\n")
+    commit("Ajusta T-01 sem trailer")
+    write(workspace / "src" / "numeracao.py", "n = 10\n")
+    commit("Outra numeracao\n\nRefs: T-010")
+    write(workspace / "src" / "outro.py", "y = 2\n")
+    commit("Outra tarefa\n\nRefs: T-02")
+    write(workspace / "src" / "limite.py", "limite = 100\n")
+    commit("Cita tarefa inexistente\n\nRefs: T-01, T-99")
+
+    reviews = workspace / "docs" / "reviews"
+    for number in range(1, rounds):
+        suffix = "" if number == 1 else "-round{}".format(number)
+        commit_value = revised if (revised and number == rounds - 1) else head()
+        write(reviews / "REVIEW-PLAN-001-T-01-2026-09-22{}.md".format(suffix),
+              "# Review: T-01 — Tarefa número 1\n\n> **Round:** {0}\n"
+              "> **Commit revisado:** `{1}`\n> **Recomendação final:** ⛔ Bloqueado\n\n"
+              "#### R-01 — Achado do round {0}\n".format(number, commit_value))
+        if number == 1:
+            write(reviews / "REVIEW-PLAN-002-T-01-2026-09-23-round2.md",
+                  "# Review de outro plano\n\n#### R-01 — Outro plano\n")
+            write(reviews / "REVIEW-T-01-2026-09-21-round2.md",
+                  "# Review no formato antigo\n\n#### R-01 — Formato antigo\n")
+        write(workspace / "src" / "delta{}.py".format(number), "d = {}\n".format(number))
+        commit("Corrige o round {}\n\nRefs: T-01".format(number))
+
+    subprocess.run(git + ["switch", "-q", "main"], check=True)
+    write(workspace / "src" / "base_nova.py", "b = 1\n")
+    commit("Avanca a base\n\nRefs: T-03")
+    subprocess.run(git + ["switch", "-q", "task/PLAN-001-T-01"], check=True)
+
+
+def payload_ids(report, problems):
+    ids = {item["id"]: item for item in report["ids"]}
+    for identifier, expected in PAYLOAD_EXPECTED.items():
+        got = (ids.get(identifier) or {}).get("texto")
+        if got != expected:
+            problems.append("{} recortado errado: {!r}".format(identifier, got))
+    if "UI-01.vazio" not in ((ids.get("UI-01") or {}).get("texto") or ""):
+        problems.append("UI-01 sem os estados")
+    return ids
+
+
+def check_payload(report):
+    problems = []
+    if PAYLOAD_REASONING in json.dumps(report, ensure_ascii=False):
+        problems.append("o raciocinio do corpo do commit chegou ao payload")
+    text = report["tarefa"]["texto"]
+    if not text.startswith("#### T-01 — Tarefa número 1") or \
+            not text.endswith("- *Unit:* módulo 1 rejeita entrada vazia") or "#### T-02" in text:
+        problems.append("tarefa fora da integra: {!r}".format(text))
+    payload_ids(report, problems)
+    if (report["branch"], report["base"]) != ("task/PLAN-001-T-01", "main"):
+        problems.append("branch/base: {!r}".format((report["branch"], report["base"])))
+    stat = report["diff_stat"] or ""
+    if "src/saque.py" not in stat or "base_nova.py" in stat or "anterior.py" in stat:
+        problems.append("diff_stat fora de base...branch: {!r}".format(stat))
+    commits = [(c["assunto"], c["exit"]) for c in report["commits"]]
+    if commits != [("Implementa o saque", 0), ("Ajusta T-01 sem trailer", 1),
+                   ("Cita tarefa inexistente", 1)]:
+        problems.append("commits: {!r}".format(commits))
+    elif "T-99 citada no trailer nao existe no plano" not in report["commits"][2]["saida"]:
+        problems.append("check_commit sem as tarefas do plano: {!r}".format(
+            report["commits"][2]["saida"]))
+    if report["commits"] and report["commit_revisado"] != report["commits"][-1]["hash"]:
+        problems.append("commit_revisado nao e o ultimo da branch: {!r}".format(
+            report["commit_revisado"]))
+    if report["contexto"] != ["CLAUDE.md", "src/CLAUDE.md"]:
+        problems.append("contexto: {!r}".format(report["contexto"]))
+    if report["round_anterior"] is not None:
+        problems.append("round 1 com round_anterior: {!r}".format(report["round_anterior"]))
+    return problems
+
+
+def check_payload_round(number, delta_file, stale_file):
+    def check(report):
+        previous = report["round_anterior"] or {}
+        problems = []
+        if report["round"] != number:
+            problems.append("round: {!r}".format(report["round"]))
+        expected = "REVIEW-PLAN-001-T-01-2026-09-22{}.md".format(
+            "" if number == 2 else "-round{}".format(number - 1))
+        if not previous.get("arquivo", "").endswith("/" + expected):
+            problems.append("arquivo: {!r} (esperado {})".format(previous.get("arquivo"), expected))
+        if "R-01 — Achado do round {}".format(number - 1) not in previous.get("conteudo", ""):
+            problems.append("conteudo do relatorio anterior: {!r}".format(previous.get("conteudo")))
+        delta = previous.get("delta_stat") or ""
+        if delta_file not in delta or stale_file in delta:
+            problems.append("delta_stat: {!r}".format(delta))
+        if report["commit_revisado"] != report["commits"][-1]["hash"]:
+            problems.append("commit_revisado: {!r}".format(report["commit_revisado"]))
+        return problems
+    return check
+
+
+def check_payload_stale_commit(report):
+    previous = report["round_anterior"] or {}
+    problems = []
+    if previous.get("commit_revisado") != "deadbee" or previous.get("delta_stat") is not None:
+        problems.append("round_anterior: {!r}".format(previous))
+    if not any("deadbee nao encontrado no git" in d["mensagem"] for d in report["diagnosticos"]):
+        problems.append("sem WARN do commit inexistente: {!r}".format(report["diagnosticos"]))
+    return problems
+
+
+def check_payload_missing_source(report):
+    """Sem PRD, RN e CA saem sem texto e sem recorte; a ADR, que tem origem, sai inteira."""
+    ids = {item["id"]: item for item in report["ids"]}
+    problems = []
+    for identifier in ("RN-01", "CA-01"):
+        item = ids.get(identifier) or {}
+        if (item.get("texto"), item.get("recorte"), item.get("origem")) != (None, None, None):
+            problems.append("{} com texto sem origem: {!r}".format(identifier, item))
+    if (ids.get("ADR-01") or {}).get("recorte") != "secao":
+        problems.append("ADR-01: {!r}".format(ids.get("ADR-01")))
+    return problems
+
+
+def check_payload_implementer(report):
+    problems = []
+    if report["modo"] != "implementador":
+        problems.append("modo: {!r}".format(report["modo"]))
+    for key in ("diff_stat", "commits", "commit_revisado", "sensor"):
+        if report.get(key):
+            problems.append("{} no payload do implementador: {!r}".format(key, report[key]))
+    payload_ids(report, problems)
+    return problems
+
+
+def check_payload_mention(report):
+    ids = {item["id"]: item for item in report["ids"]}
+    adr = ids.get("ADR-03") or {}
+    problems = []
+    if not report["tarefa"]["texto"].endswith("- *Unit:* módulo 2 rejeita entrada vazia"):
+        problems.append("tarefa sem a ultima linha: {!r}".format(report["tarefa"]["texto"]))
+    if (adr.get("texto"), adr.get("origem")) != (
+        "| ADR-03 | fila de saída |", "docs/architecture/proposta-arquitetural.md"
+    ):
+        problems.append("ADR-03: {!r}".format(adr))
+    if not any("ADR-03: texto nao recortado" in d["mensagem"] and d["nivel"] == "WARN"
+               for d in report["diagnosticos"]):
+        problems.append("sem WARN do recorte: {!r}".format(report["diagnosticos"]))
+    return problems
+
+
 # --------------------------------------------------------------------------
 # Montagem dos casos
 # --------------------------------------------------------------------------
@@ -2541,6 +2833,169 @@ def build_cases():
             }
         )
 
+    # -- review_payload: payload do verificador e do implementador ---------
+    payload_plan = lambda w: str(w / "docs" / "plans" / "PLAN-001-fixture.md")
+    payload_argv = lambda *extra, task="T-01": (
+        lambda w: [task, "--plan", payload_plan(w), "--root", str(w)] + list(extra)
+    )
+
+    def payload_case(name, setup, argv, exit_code, expect, rule="—", **extra):
+        case = {"name": name, "rule": rule, "script": "review_payload.py",
+                "setup": setup, "argv": argv, "exit": exit_code, "expect": expect}
+        case.update(extra)
+        return case
+
+    traceable = traceable_setup(build_traceable_plan())
+    cases.append(payload_case(
+        "review_payload_ids_inexistentes_recusa",
+        traceable_setup(
+            build_traceable_plan().replace("**Implementa:** RN-01", "**Implementa:** RN-01, RN-02")
+        ),
+        payload_argv("--implementador"), 1,
+        ["T-01 (linha", "RN-02 nao existe em PRD-001-fixture.md", "1 error(s)"],
+        rule="ID declarado pela tarefa precisa existir na origem",
+        env=no_git, reject=["# Payload do"],
+    ))
+    cases.append(payload_case(
+        "review_payload_ids_inexistentes_recusa_json",
+        traceable_setup(
+            build_traceable_plan().replace("**Decisões base:** ADR-01", "**Decisões base:** ADR-07")
+        ),
+        payload_argv("--json"), 1, ['"nivel": "ERROR"', "ADR-07 nao existe"],
+        rule="ID declarado pela tarefa precisa existir na origem, tambem com --json",
+        env=no_git, reject=['"tarefa"', '"ids"'],
+    ))
+    cases.append(payload_case(
+        "review_payload_tarefa_inexistente", traceable, payload_argv(task="T-09"), 2,
+        "T-09 nao encontrada", env=no_git,
+    ))
+    cases.append(payload_case(
+        "review_payload_round_zero", traceable, payload_argv("--round", "0"), 2,
+        "--round precisa ser 1 ou mais", env=no_git, reject=["# Payload do"],
+    ))
+    cases.append(payload_case(
+        "review_payload_raiz_inexistente", traceable,
+        lambda w: ["T-01", "--plan", payload_plan(w), "--root", str(w / "nao-existe")], 2,
+        "raiz nao encontrada", env=no_git, reject=["# Payload do"],
+    ))
+    no_prd = traceable_setup(build_traceable_plan(), prd=None)
+    cases.append(payload_case(
+        "review_payload_origem_ausente_markdown", no_prd, payload_argv(), 0,
+        ["### RN-01 (regra) — origem não encontrada",
+         "Texto não resolvido: artefato de origem ausente, ID não verificado.",
+         "### CA-01 (cenário) — origem não encontrada",
+         "### ADR-01 (decisão) — `docs/architecture/proposta-arquitetural.md`",
+         "WARN verificacao de RN pulada",
+         "review_payload: 0 error(s)"],
+        env=no_git, reject=["Traceback"],
+    ))
+    cases.append(payload_case(
+        "review_payload_origem_ausente_json", no_prd, payload_argv("--json"), 0, '"ids"',
+        env=no_git, check_json=check_payload_missing_source,
+    ))
+    cases.append(payload_case(
+        "review_payload_sem_git_avisa", traceable, payload_argv(), 0,
+        ["WARN sem git", "#### T-01 — Tarefa número 1", "**RN-01:** o saldo nunca fica negativo"],
+        env=no_git,
+    ))
+    if shutil.which("git"):
+        cases.append(payload_case(
+            "review_payload_blocos_markdown", build_payload_project,
+            payload_argv("--stack", "Python — fonte: fixture"), 0,
+            [
+                "## Tarefa",
+                "#### T-01 — Tarefa número 1",
+                "- **RN-01:** o saldo nunca fica negativo\n  - inclui a tarifa do saque\n",
+                "| RN-03 | saque noturno limitado a 100 |\n",
+                "Cenário [CA-01]: saque dentro do saldo",
+                "### ADR-01: Separar domínio de infraestrutura",
+                "`UI-01.vazio`",
+                "**Branch:** `task/PLAN-001-T-01`",
+                "**Base:** `main`",
+                "src/saque.py",
+                "check_commit: 0 error(s)",
+                "mensagem sem trailer 'Refs:'",
+                "T-99 citada no trailer nao existe no plano",
+                "- Ler na íntegra: `CLAUDE.md`",
+                "- Ler na íntegra: `src/CLAUDE.md`",
+                "- **Stack:** Python — fonte: fixture",
+                "o round 1 é a única busca ampla",
+                "Risco derivado de: RN-01, RN-03.",
+                "review_payload: 0 error(s), 0 warning(s)",
+            ],
+            reject=["a busca ampla já foi feita", "base_nova.py", "outro/CLAUDE.md",
+                    PAYLOAD_REASONING, "Fonte: comitê de risco", "ADR-02"],
+        ))
+        cases.append(payload_case(
+            "review_payload_json_sem_conversa", build_payload_project, payload_argv("--json"),
+            0, '"ids"', check_json=check_payload,
+        ))
+        cases.append(payload_case(
+            "review_payload_base_inexistente", build_payload_project,
+            payload_argv("--base", "nao-existe"), 2, "base nao encontrada no git: nao-existe",
+            reject=["# Payload do"],
+        ))
+        cases.append(payload_case(
+            "review_payload_branch_inexistente", build_payload_project,
+            payload_argv("--branch", "task/nao-existe"), 2,
+            "branch nao encontrada no git: task/nao-existe", reject=["# Payload do"],
+        ))
+        cases.append(payload_case(
+            "review_payload_round2_delta", lambda w: build_payload_project(w, rounds=2),
+            payload_argv("--round", "2", "--json"), 0, '"round_anterior"',
+            check_json=check_payload_round(2, "src/delta1.py", "src/saque.py"),
+        ))
+        cases.append(payload_case(
+            "review_payload_round2_markdown", lambda w: build_payload_project(w, rounds=2),
+            payload_argv("--round", "2", "--stack", "Python"), 0,
+            ["## Round anterior", "R-01 — Achado do round 1", "Delta (`git diff --stat",
+             "src/delta1.py", "a busca ampla já foi feita", "Risco derivado de: RN-01, RN-03."],
+            reject=["o round 1 é a única busca ampla"],
+        ))
+        cases.append(payload_case(
+            "review_payload_round3_escolhe_round2_do_plano",
+            lambda w: build_payload_project(w, rounds=3),
+            payload_argv("--round", "3", "--json"), 0, '"round_anterior"',
+            check_json=check_payload_round(3, "src/delta2.py", "src/delta1.py"),
+        ))
+        cases.append(payload_case(
+            "review_payload_round2_commit_inexistente",
+            lambda w: build_payload_project(w, rounds=2, revised="deadbee"),
+            payload_argv("--round", "2", "--json"), 0, '"round_anterior"',
+            check_json=check_payload_stale_commit,
+        ))
+        cases.append(payload_case(
+            "review_payload_round2_commit_inexistente_markdown",
+            lambda w: build_payload_project(w, rounds=2, revised="deadbee"),
+            payload_argv("--round", "2", "--stack", "Python"), 0,
+            ["- **Commit revisado nele:** `deadbee`",
+             "Delta não calculado: o commit `deadbee` não existe no git.",
+             "WARN commit revisado deadbee nao encontrado no git"],
+            reject=["(delta vazio)"],
+        ))
+        cases.append(payload_case(
+            "review_payload_adr_so_em_tabela_markdown", build_payload_project,
+            payload_argv("--implementador", task="T-02"), 0,
+            ["### ADR-03 (decisão) — `docs/architecture/proposta-arquitetural.md`\n\n"
+             "Fora do formato esperado: segue a linha que cita o ID.\n\n"
+             "| ADR-03 | fila de saída |"],
+            reject=["Texto não resolvido"],
+        ))
+        cases.append(payload_case(
+            "review_payload_round2_sem_relatorio", build_payload_project,
+            payload_argv("--round", "2"), 2, "nenhum relatorio do round 1",
+        ))
+        cases.append(payload_case(
+            "review_payload_implementador", build_payload_project,
+            payload_argv("--implementador", "--json"), 0, '"implementador"',
+            check_json=check_payload_implementer,
+        ))
+        cases.append(payload_case(
+            "review_payload_adr_so_em_tabela", build_payload_project,
+            payload_argv("--implementador", "--json", task="T-02"), 0, '"ADR-03"',
+            check_json=check_payload_mention,
+        ))
+
     # -- check_commit -----------------------------------------------------
     subject = "Implementa o saque dentro do saldo\n\n"
     cases.append(
@@ -2697,6 +3152,9 @@ def run_case(case, root, verbose):
             "exit {} (esperado {})".format(completed.returncode, case["exit"])
         )
     problems += missing_expected(case["expect"], output)
+    problems += [
+        "saida contem '{}'".format(text) for text in case.get("reject", ()) if text in output
+    ]
     if "check_json" in case and completed.returncode == 0:
         try:
             problems += case["check_json"](json.loads(output))
