@@ -1,0 +1,394 @@
+# Plano de Execução: Review que converge e execução contínua
+
+**PRD de referência:** nenhum — plano derivado do uso real da 2.2.0 no `lean-app-observability` e da análise do fluxo 2.3.0 (ver seção 3)
+**Cliente/Produto:** Leanwork — plugin `leanwork-sdd` (o próprio repositório)
+**Stack:** Markdown (skills e comandos do Claude Code) + Python 3.8+ stdlib (scripts de validação)
+**Autor:** Michel Banagouro
+**Data:** 2026-12-03
+**Status:** Em execução
+**Aprovado:** 2026-12-03 — usuário: "aprovado"
+
+---
+
+## 1. Resumo executivo *(obrigatória)*
+
+No primeiro projeto real (`lean-app-observability`, 2.2.0, 37 tarefas em dois planos), arquitetura, PRD, protótipo e plano fluíram rápido, e a entrevista com o modelo perguntando e refinando foi o ponto alto. O gargalo é a review: 90 relatórios para 37 tarefas (2,4 rounds por tarefa), 27 tarefas bloqueadas no round 1, 11 com três rounds ou mais, uma com oito. Na T-07 do PLAN-002, a implementação levou cerca de 15 minutos e a review, duas horas.
+
+O problema não é o rigor, é a **convergência**. Dos 70 `Bloqueante`, quase todos são do eixo 4 (mutante sobrevivente ou fronteira sem teste), e cada round encontra um **alvo novo**: corrigidos os achados do round 1, o round 2 amostra outras mutações e acha outra fronteira (na T-07: 169.254/16, limite de 500, IPv6 `::`, link da sidebar, um por round). A review acha bug real (cookie de CA-07 que expira no navegador, consulta KQL sem campos, timeout infinito no Telegram); ela só não termina.
+
+O plano ataca a convergência: fronteiras declaradas antes de implementar, round 1 exaustivo, severidade calibrada, round seguinte só sobre o delta e teto de rounds. Depois, execução contínua com contexto limpo por tarefa e review mais barata de montar e de ler. A entrevista e o planejamento não mudam.
+
+## 2. Estratégia de entrega *(obrigatória)*
+
+**Modelo de entrega:** incremental por fase, na branch `improvement/agilidade-pipeline`, aberta a partir de `improvement/comparativo-tlc-spec-driven-v4` porque a 2.3.0 ainda não está na `main`. Cada fase deixa o plugin consistente e com `selftest.py` verde. A Fase 1 é validada no `lean-app-observability` antes da Fase 2 começar. Release única ao final; o número sai em T-13.
+
+**Critério geral de "pronto":**
+
+- `python scripts/selftest.py` sai com 0, cobrindo cada gate ou script alterado
+- `python scripts/validate_plan.py docs/plans/PLAN-004-agilidade-pipeline.md` sai com 0
+- `claude plugin validate .` passa
+- Nenhum plano, PRD ou relatório existente passa a falhar nos gates
+- No piloto, rounds por tarefa e tempo de review medidos por `review_stats.py` (T-01) abaixo da linha de base, sem queda de bug real encontrado
+
+**Fora de escopo:** entrevistas e planejamento (architect, PRD, protótipo, planner — exceto a declaração de fronteiras em T-03), por decisão do usuário a partir do uso real; plano em ondas, spec embutida e mapa de dependências por script, que a análise da 2.3.0 propôs e o uso real não pediu; prova executável por `CA-XX` (NOTA-001).
+
+## 3. Premissas e decisões *(obrigatória se houver)*
+
+> ✅ **Fato medido (2026-12-03):** no `lean-app-observability` (`docs/reviews/`, 2.2.0) há 90 relatórios para 37 tarefas (PLAN-001: 20, PLAN-002: 17), 17.614 linhas no total. Recomendação do round 1: `Bloqueado` em 27 das 37. Três rounds ou mais em 11 tarefas (PLAN-001 T-02: 5; PLAN-002 T-07: 8). Dos 216 findings, 70 são `Bloqueante`, 36 `Importante` e 110 `Sugestão`; dos 70 `Bloqueante`, 68 citam o eixo 4 (66 como eixo principal).
+
+> ✅ **Fato medido (2026-12-03):** pelo `git log` do piloto, a T-07 do PLAN-002 teve o commit da implementação às 19:07 (15 min depois da integração da T-06) e a integração às 21:05, depois de oito rounds; a T-10 teve a implementação às 08:59 e a integração às 10:08, depois de quatro rounds. Um round do sensor na T-10 rodou 9 mutações sobre uma suíte de 409 testes .NET e 165 de front.
+
+> ⚠️ **Premissa:** o piloto rodou a 2.2.0. A autoverificação de teste da 2.3.0 (Passo 6 do execute) pode já reduzir parte dos bloqueios; T-01 registra isso para que o ganho da 2.3.0 não seja creditado a este plano.
+
+> ⚠️ **Premissa:** a cópia de `tlc-spec-driven` em `C:\Projetos\Github\agent-skills` (atualizada até 2026-12-01) é idêntica à de `compare/tlc-spec-driven/`, a mesma usada no PLAN-003. O que pesa aqui é uma decisão dela que o PLAN-003 não adotou: o commit `b9caf0c` tirou a mutação e passou o verificador a julgar, por leitura, se cada teste falharia com a afirmação falsa; o verificador roda uma vez por feature, e há no máximo dois rounds, depois dos quais o que falta vai ao usuário. Este plano adota a ideia do teto, com três rounds, e mantém o sensor (seção de decisões).
+
+> ⚠️ **Premissa:** o modo contínuo depende de três comportamentos do Claude Code **não conferidos na documentação**: (a) se um sub-agente pode despachar outro; (b) se só a resposta final do sub-agente entra no contexto do orquestrador; (c) se o sub-agente pode pedir decisão ao usuário. T-02 confere e é gate da Fase 2.
+
+Decisões já tomadas (não reabrir sem passar pelo ponto de validação humana correspondente):
+
+- **Decisão:** a entrevista e o planejamento ficam como estão. O usuário relatou que a iteração com o modelo perguntando e refinando foi o que funcionou melhor.
+- **Decisão (usuário, 2026-12-03: "Mutação: manter"):** o sensor de discriminação por mutação fica. Muda quando ele procura (uma passada exaustiva no round 1 e, nos rounds seguintes, só no código novo do delta) e o que conta como `Bloqueante`.
+- **Decisão (usuário, 2026-12-03: "Teto de rounds: 3"):** a review tem no máximo três rounds por tarefa. O que o round 3 ainda bloquear vai ao usuário, que decide entre corrigir com um round extra pedido por ele, aceitar como `Importante` com o motivo registrado ou abrir tarefa nova. O pipeline não dispara round 4 sozinho.
+- **Decisão (usuário, 2026-12-03: "fazer clear em cada rodada, a nao ser que a implementação e review executem em contextos limpos fazendo com que a principal fique enxuta"):** o modo contínuo só existe se implementador e verificador rodarem em contextos limpos e o contexto principal guardar só o resumo de cada tarefa. Sem essa garantia (T-02), não há modo contínuo: cada tarefa é uma rodada, com `/clear` entre elas, como hoje. Com a garantia, não há orçamento de N tarefas nem `/clear` obrigatório. O modo é opt-in: `/leanwork-execute T-XX` continua executando uma tarefa só.
+- **Decisão (usuário, 2026-12-03: "Importante que o fluxo pause quando precisar de decisão humana"):** em qualquer modo, decisão que é do usuário pausa o fluxo e vira pergunta. O orquestrador nunca a toma no lugar dele, nem para não interromper o modo contínuo.
+- **Decisão:** toda checagem nova nos gates nasce como `WARN`.
+
+## 4. Mapa de dependências *(obrigatória se houver mais de 5 tarefas)*
+
+```mermaid
+graph TD
+    T01[T-01 review_stats.py e linha de base] --> T03[T-03 fronteiras no plano e na autoverificação]
+    T01 --> T04[T-04 round 1 exaustivo]
+    T04 --> T05[T-05 severidade calibrada]
+    T05 --> T06[T-06 rounds seguintes por delta e teto de 3]
+    T01 --> T07[T-07 review_payload.py]
+    T06 --> T08[T-08 relatório enxuto]
+    T07 --> T08
+    T02[T-02 conferir sub-agentes na doc] --> T09[T-09 implementador em sub-agente]
+    T07 --> T09
+    T09 --> T10[T-10 modo contínuo]
+    T10 --> T11[T-11 menos confirmações]
+    T03 --> T12[T-12 poda do ciclo]
+    T08 --> T12
+    T11 --> T12
+    T12 --> T13[T-13 medição no piloto e release]
+```
+
+A Fase 2 só começa depois do ponto de validação da Fase 1 no piloto. `T-02` é gate de `T-09`: se a premissa (b) for falsa, o modo contínuo é redesenhado.
+
+## 5. Fases *(obrigatória)*
+
+### Fase 0 — Linha de base
+
+**Objetivo da fase:** medir a review do piloto com um script que serve de novo no fim do plano.
+
+**Critério de conclusão da fase:** `review_stats.py` existe, testado, e a linha de base está registrada neste plano.
+
+---
+
+#### T-01 — `review_stats.py` e linha de base do piloto
+
+- **Status:** Pendente
+- **Complexidade:** Média
+- **Depende de:** nenhuma
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+Script novo, `scripts/review_stats.py`, relatório (não gate): lê `docs/reviews/` e o `git log` de um projeto e imprime, por plano e no total, rounds por tarefa, recomendação do round 1, findings por severidade e por eixo, e, com git, o intervalo entre o commit da implementação e o merge de integração de cada tarefa. Rodar no `lean-app-observability` e registrar a saída na seção 3 no lugar dos fatos medidos à mão. Separar no registro o que é anterior e o que é posterior à 2.3.0 quando o piloto passar a usá-la.
+
+**Critério de aceite (testável):**
+- A saída reproduz os números da seção 3 (90 relatórios, 37 tarefas, 27 bloqueadas no round 1, 70 `Bloqueante`)
+- O script aceita relatório com e sem prefixo de plano no nome (`REVIEW-T-XX-...` e `REVIEW-PLAN-XXX-T-XX-...`)
+- Sem git, as colunas de tempo somem com aviso
+- Segue o contrato de `_common.py` (0/1/2) e tem `--json`
+
+**Testes a escrever:**
+- *Integration:* fixtures de relatórios nos dois formatos de nome, com rounds e severidades conhecidas, no `selftest.py`
+
+---
+
+#### T-02 — Conferir na documentação o comportamento de sub-agentes
+
+- **Status:** Pendente
+- **Complexidade:** Média
+- **Depende de:** nenhuma
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+Conferir na documentação oficial do Claude Code as três premissas da seção 3: aninhamento de sub-agentes, o que volta ao contexto do orquestrador e interação com o usuário a partir do sub-agente. Registrar cada uma como fato verificado, com fonte e data. Se o aninhamento não for permitido, o desenho fica: o orquestrador despacha o implementador e, em seguida, o verificador, os dois a partir do contexto principal.
+
+**Critério de aceite (testável):**
+- As três premissas viram fato verificado com URL, ou ficam marcadas como não respondidas pela documentação, com o teste empírico que as respondeu
+- Se a premissa (b) for falsa, T-09 está `Bloqueado` com o motivo em `**Bloqueio:**`
+
+**Testes a escrever:**
+- *Não aplicável* — conferência de documentação.
+
+---
+
+### Fase 1 — Review que converge
+
+**Objetivo da fase:** a review acha o que acha hoje, de uma vez, e termina em no máximo três rounds.
+
+**Critério de conclusão da fase:** as tarefas seguintes do piloto rodam com a Fase 1 e o `review_stats.py` mostra menos rounds por tarefa, sem queda de bug real encontrado no round 1.
+
+---
+
+#### T-03 — Fronteiras declaradas no plano e conferidas pelo autor
+
+- **Status:** Pendente
+- **Complexidade:** Média
+- **Depende de:** T-01
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+A maior parte dos `Bloqueante` do piloto é fronteira de regra sem teste: 500 caracteres, 4096, 50 por lote, 7, 14 e 90 dias, 30 segundos, `>` contra `>=`. O planner passa a listar, em `Testes a escrever:`, cada fronteira das `RN-XX` da tarefa, com os dois lados (`limite 500: 500 aceita, 501 recusa`). O Passo 6 do `/leanwork-execute` ganha uma conferência: para cada fronteira listada, o autor troca a constante ou o operador e vê o teste quebrar, no mesmo scratch isolado do sensor. É o sensor do eixo 4 em miniatura, rodado por quem implementou e restrito ao que o plano declarou.
+
+**Critério de aceite (testável):**
+- `planner-leanwork` e `plan-template.md` pedem as fronteiras de cada `RN-XX` em `Testes a escrever:`
+- `/leanwork-execute`, Passo 6, descreve a conferência de fronteira no scratch isolado, apontando para `discrimination-sensor.md`
+- `validate_plan.py` dá `WARN` em tarefa com `Implementa:` e sem nenhuma fronteira em `Testes a escrever:`, e dispensa com `fronteiras: n/a — motivo`
+
+**Testes a escrever:**
+- *Integration:* fixtures de tarefa com fronteira, sem fronteira e com `n/a` no `selftest.py`
+
+**Riscos / pontos de atenção:**
+- Regra sem constante (comportamento qualitativo) não tem fronteira: o `n/a` precisa ser fácil de escrever, ou o aviso vira ruído
+
+---
+
+#### T-04 — Round 1 exaustivo
+
+- **Status:** Pendente
+- **Complexidade:** Média
+- **Depende de:** T-01
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+Hoje o sensor amostra mutações, e cada round amostra outras. No round 1, o verificador passa a enumerar **todos** os pontos de decisão do código novo que realizam `RN-XX` ou `CA-XX` da tarefa (condição, operador, constante, ramo de erro, guarda) e roda uma mutação por ponto, com o filtro de testes do módulo. Todos os sobreviventes entram no relatório. O payload diz ao verificador que não haverá nova busca no round seguinte. Para conter o custo, o protocolo agrupa os mutantes por arquivo e para de mutar um ponto já coberto por mutante morto do mesmo tipo.
+
+**Critério de aceite (testável):**
+- `discrimination-sensor.md` descreve a enumeração dos pontos de decisão e a regra de parada por ponto
+- O relatório lista os pontos enumerados e o resultado de cada um, não só os sobreviventes
+- O payload de `/leanwork-review` informa que o round 1 é a única busca ampla
+
+**Testes a escrever:**
+- *Não aplicável* — protocolo em markdown; a verificação é o piloto no ponto de validação da Fase 1.
+
+**Riscos / pontos de atenção:**
+- Round 1 mais caro. O ganho esperado vem de não haver rounds 3 a 8; o `review_stats.py` mostra se o tempo total caiu
+
+---
+
+#### T-05 — Severidade calibrada e `Importante` sem novo round
+
+- **Status:** Pendente
+- **Complexidade:** Baixa
+- **Depende de:** T-04
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+"Mutante sobrevivente é `Bloqueante`" passa a valer para o comportamento das `RN-XX` e `CA-XX` da tarefa e para o piso de segurança. Sobrevivente em rótulo, texto, `aria-*`, ordenação visual ou constante que nenhuma `RN-XX` fixa é `Importante`. `Importante` se corrige na mesma branch antes da integração, com a suíte verde, sem novo round de review; o commit cita os `R-XX`. Regra pinada 3 do reviewer e o checklist de severidade mudam juntos.
+
+**Critério de aceite (testável):**
+- A regra pinada 3 de `reviewer-leanwork` restringe o `Bloqueante` automático a `RN`/`CA` da tarefa e ao piso de segurança
+- `review-checklist.md` traz a lista do que desce para `Importante`
+- `/leanwork-review`, Passo 7, integra com `Importante` corrigido sem novo round
+
+**Testes a escrever:**
+- *Não aplicável* — regra em markdown; `validate_review.py` não muda (continua cobrando `Bloqueante` → `Bloqueado`).
+
+---
+
+#### T-06 — Rounds seguintes por delta e teto de três rounds
+
+- **Status:** Pendente
+- **Complexidade:** Média
+- **Depende de:** T-05
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+Os rounds 2 e 3 conferem os findings do round anterior e o diff desde o commit revisado nele, que passa a constar no cabeçalho do relatório. O sensor roda só nos pontos de decisão novos do delta. Não há nova busca ampla. Se o round 3 ainda tiver `Bloqueante`, o comando **pausa** e não dispara round 4: mostra os findings e pergunta ao usuário se corrige e pede um round extra, aceita como `Importante` com o motivo registrado no relatório, ou abre tarefa nova.
+
+**Critério de aceite (testável):**
+- O template do relatório tem o campo do commit revisado
+- `/leanwork-review` descreve os rounds 2 e 3 sobre o delta, e a pausa para decisão do usuário depois do round 3
+- `validate_review.py` aceita relatório sem o campo (formato anterior) e dá `WARN` em round 2+ sem ele
+- `validate_review.py` aceita `Aprovado com ressalvas` num round 3+ com `Bloqueante` rebaixado, desde que o relatório registre a decisão do usuário com a fala dele
+
+**Testes a escrever:**
+- *Integration:* fixtures de round 2 com e sem o campo, e de round 3 com rebaixamento registrado e não registrado, no `selftest.py`
+
+---
+
+#### T-07 — `review_payload.py` monta o payload do verificador
+
+- **Status:** Pendente
+- **Complexidade:** Média
+- **Depende de:** T-01
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+Hoje o orquestrador copia à mão a tarefa, o texto de cada ID declarado, o diff e a saída do `check_commit.py` de cada commit. `scripts/review_payload.py T-XX --plan <plano>` gera o payload em markdown: a tarefa na íntegra, o texto de cada `RN`/`CA`/`ADR`/`UI` resolvido na origem, o `git diff --stat` e a branch, o resultado do `check_commit.py` por commit e, com `--round N`, o relatório anterior e o commit revisado nele. Com `--implementador`, monta o payload de T-09.
+
+**Critério de aceite (testável):**
+- O script segue o contrato de `_common.py` (0/1/2) e sai com 1 quando um ID declarado não existe na origem
+- `/leanwork-review` usa a saída do script no lugar da montagem à mão
+- O payload não traz nada da conversa de implementação
+
+**Testes a escrever:**
+- *Integration:* fixture com PRD, plano e repositório git temporário, conferindo cada bloco do payload no `selftest.py`
+
+---
+
+#### T-08 — Relatório proporcional aos findings
+
+- **Status:** Pendente
+- **Complexidade:** Média
+- **Depende de:** T-06, T-07
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+O piloto tem relatórios de 200 a 300 linhas, inclusive em round 2 aprovado sem finding. O template passa a: cabeçalho, veredicto, findings, uma matriz de cobertura (`CA-XX → arquivo:linha + asserção`), sensor (pontos enumerados e resultado), exemplos próprios e, quando houver, UI, ADR e round anterior. Saem a tabela de cobertura do sumário, as seções separadas por RN e por CA, o preâmbulo de stack e de padrões aplicados e a conclusão. `references/stack-detection.md` sai. Os rounds 2 e 3 têm template próprio, curto: findings anteriores, delta, sensor do delta, veredicto.
+
+**Critério de aceite (testável):**
+- `review-template.md` tem uma única matriz de cobertura e um template de round seguinte
+- `stack-detection.md` não existe e nenhum arquivo o cita
+- `validate_review.py` aceita o formato novo e o da 2.3.0, e reprova cobertura sem asserção nos dois
+
+**Testes a escrever:**
+- *Integration:* fixtures de relatório novo, antigo e de round 2, com e sem asserção, no `selftest.py`
+
+---
+
+### Fase 2 — Execução contínua com contexto limpo por tarefa
+
+**Objetivo da fase:** executar várias tarefas seguidas sem `/clear` manual e sem acumular a implementação de cada uma no contexto principal.
+
+**Critério de conclusão da fase:** `/leanwork-execute T-01..T-03` executa três tarefas do piloto, cada uma com implementador e verificador em contextos separados, e o contexto principal termina só com uma linha por tarefa.
+
+---
+
+#### T-09 — Implementador em sub-agente, com contrato de retorno
+
+- **Status:** Pendente
+- **Complexidade:** Alta
+- **Depende de:** T-02, T-07
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+O `/leanwork-execute` despacha a implementação (Passos 5 a 7) a um sub-agente novo, com o payload de `review_payload.py --implementador` e o `CLAUDE.md`. O contexto principal fica com localizar a tarefa, gates, branch, review e integração. O implementador devolve um retorno curto e fixo: `status` (`Concluído` | `Bloqueado` | `Precisa de decisão`), hash do commit, testes rodados e resultado e, quando não concluiu, a pergunta ou o motivo. Ele não pergunta direto ao usuário: devolve `Precisa de decisão`, e o orquestrador pergunta. As correções de findings da review seguem o mesmo caminho, num implementador novo que recebe os `R-XX`.
+
+**Critério de aceite (testável):**
+- `commands/leanwork-execute.md` descreve o payload e o contrato de retorno com os três valores de `status`
+- O orquestrador decide pelo retorno e pelo veredicto, sem ler o código implementado
+- Sem capacidade de sub-agente, o comando implementa inline e diz no chat que o contexto não foi isolado
+
+**Testes a escrever:**
+- *Não aplicável* — instrução em markdown; a verificação é a execução no piloto.
+
+**Riscos / pontos de atenção:**
+- O usuário perde a visão passo a passo da implementação. O retorno precisa trazer o suficiente para confiar sem abrir o diff
+
+---
+
+#### T-10 — Modo contínuo: intervalo e pausas para decisão humana
+
+- **Status:** Pendente
+- **Complexidade:** Média
+- **Depende de:** T-09
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+Só se T-02 e T-09 confirmarem que implementador e verificador rodam em contextos limpos e que o contexto principal guarda apenas o retorno curto de cada um. Sem isso, esta tarefa fica `Bloqueado` e o fluxo continua como hoje: uma tarefa por rodada, `/clear` entre elas.
+
+`/leanwork-execute T-03..T-07` ou `/leanwork-execute --continuo` executa as tarefas elegíveis em ordem, uma de cada vez, cada uma com implementador e verificador novos. O orquestrador guarda uma linha por tarefa (`T-XX — veredicto — rounds — relatório`), sem orçamento de N tarefas e sem `/clear` obrigatório. **Pausa e pergunta** sempre que a decisão for do usuário: `Bloqueante` depois do round 3 (T-06), `Precisa de decisão` do implementador, ponto de validação humana do plano, porta de mão única não declarada, conflito de merge e suíte vermelha na base. Pausa não é fim: respondida a pergunta, o modo contínuo segue de onde parou. A retomada em sessão nova não precisa de memória: `status.py` reconstrói o estado do plano e do git.
+
+**Critério de aceite (testável):**
+- O comando aceita intervalo e `--continuo`, e sem eles executa uma tarefa só, como hoje
+- As seis condições de pausa estão listadas no comando, com a regra de que o orquestrador nunca toma decisão do usuário para não interromper o modo
+- O resumo por tarefa tem formato fixo de uma linha
+- Depois da resposta do usuário numa pausa, o modo segue para a próxima tarefa elegível sem nova invocação
+
+**Testes a escrever:**
+- *Não aplicável* — instrução em markdown.
+
+---
+
+#### T-11 — Menos confirmações por tarefa
+
+- **Status:** Pendente
+- **Complexidade:** Baixa
+- **Depende de:** T-10
+- **Portas de mão única:** permissão — `allowed-tools` de `/leanwork-execute` e `/leanwork-review` passam a incluir `git commit`
+
+**Descrição:**
+O piloto tem dois a quatro commits por round (review, correções, conclusão), cada um com prompt de permissão. O commit numa branch `task/*` é local e se desfaz trivialmente: entra no `allowed-tools`. O `git merge` continua fora: é o ponto em que o usuário vê o veredicto antes de a tarefa entrar na base. Sai também a confirmação do Passo 6 da review antes de marcar `Bloqueado` no plano.
+
+**Critério de aceite (testável):**
+- `git commit` está no `allowed-tools` dos dois comandos e `git merge` não está
+- O texto que justificava manter `git commit` fora foi removido dos dois comandos
+- O Passo 6 da review não pede confirmação para marcar `Bloqueado`
+
+**Testes a escrever:**
+- *Não aplicável* — frontmatter e instrução em markdown.
+
+---
+
+### Fase 3 — Poda e release
+
+**Objetivo da fase:** o ciclo execute + review mais curto de ler, e o ganho medido no piloto.
+
+**Critério de conclusão da fase:** `review_stats.py` refeito no piloto e release publicada.
+
+---
+
+#### T-12 — Poda do ciclo execute + review
+
+- **Status:** Pendente
+- **Complexidade:** Média
+- **Depende de:** T-03, T-08, T-11
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+Só nos arquivos do ciclo: `leanwork-execute.md`, `leanwork-review.md`, `reviewer-leanwork/SKILL.md` e as `references/` dele. Instrução no imperativo, no máximo uma oração de motivo, justificativa longa no `REFERENCES.md`. O bloco de gate repetido ("hook… sem hook… sem execução… sombra de prefixo") vira uma linha que aponta para o README. Sai a sobreposição entre o `SKILL.md` do reviewer e o `review-checklist.md`. As skills de entrevista e planejamento não entram, por decisão.
+
+**Critério de aceite (testável):**
+- O bloco de gate aparece por extenso em um arquivo só
+- As linhas do ciclo ficam abaixo das 1.299 da 2.3.0, com o número registrado
+- `selftest.py` passa sem alteração de fixture motivada pela poda
+
+**Testes a escrever:**
+- *Não aplicável* — instrução em markdown.
+
+---
+
+#### T-13 — Medição no piloto, documentação e release
+
+- **Status:** Pendente
+- **Complexidade:** Baixa
+- **Depende de:** T-12
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+Rodar `review_stats.py` no piloto sobre as tarefas executadas com o fluxo novo e registrar antes e depois no `CHANGELOG.md`: rounds por tarefa, bloqueio no round 1, tarefas com três rounds ou mais, tempo entre implementação e integração e bugs reais achados no round 1. Atualizar `README.md`, `REFERENCES.md` (crédito à ideia do teto de rounds do TLC e o que se manteve diferente: três rounds e o sensor) e `plugin.json`. Decidir o número da versão: 3.0.0 se alguma mudança quebrar artefato existente, 2.4.0 se não.
+
+**Critério de aceite (testável):**
+- `CHANGELOG.md` tem a tabela antes e depois, com a saída do `review_stats.py`
+- `REFERENCES.md` credita a adaptação e registra a divergência sobre o sensor
+- `claude plugin validate .` e `selftest.py` passam
+
+**Testes a escrever:**
+- *Não aplicável* — documentação e release.
+
+## 8. Pontos de validação humana *(obrigatória)*
+
+- [ ] Após **Fase 1** — rodar as próximas tarefas do piloto com a Fase 1 instalada, comparar pelo `review_stats.py` e decidir se a Fase 2 começa
+- [ ] Antes de **T-09** — revisar o resultado de T-02; se a documentação contrariar as premissas, decidir o desenho do modo contínuo
+- [ ] Antes de **T-13** — conferir no piloto que os bugs reais do round 1 continuam aparecendo com a severidade calibrada
+
+## 9. Questões em aberto *(opcional)*
+
+- [x] Manter o sensor por mutação ou seguir o TLC — *responsável: Michel* — decidido em 2026-12-03: manter
+- [x] Teto de dois rounds, ou três — *responsável: Michel* — decidido em 2026-12-03: três
+- [x] Quando fazer `/clear` no modo contínuo — *responsável: Michel* — decidido em 2026-12-03: a cada rodada, salvo se implementação e review rodarem em contextos limpos com o principal enxuto
