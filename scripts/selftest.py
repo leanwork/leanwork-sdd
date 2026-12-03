@@ -1928,6 +1928,15 @@ def build_cases():
     )
     cases.append(
         review_case(
+            "review_sensor_regra_com_travessao_exige_bloqueante",
+            "mutante sobrevivente com RN-XX e travessão na mesma célula apontando para finding Importante",
+            sensor_rule_table("RN-01 — guarda"),
+            1,
+            "aponta para R-01, que nao e Bloqueante",
+        )
+    )
+    cases.append(
+        review_case(
             "review_sensor_ausente_apenas_avisa",
             "—",
             lambda text: text.split("## Sensor de discriminação")[0]

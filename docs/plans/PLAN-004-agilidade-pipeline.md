@@ -68,7 +68,7 @@ Decisões já tomadas (não reabrir sem passar pelo ponto de validação humana 
 - **Decisão (usuário, 2026-12-03: "fazer clear em cada rodada, a nao ser que a implementação e review executem em contextos limpos fazendo com que a principal fique enxuta"):** o modo contínuo só existe se implementador e verificador rodarem em contextos limpos e o contexto principal guardar só o resumo de cada tarefa. Sem essa garantia (T-02), não há modo contínuo: cada tarefa é uma rodada, com `/clear` entre elas, como hoje. Com a garantia, não há orçamento de N tarefas nem `/clear` obrigatório. O modo é opt-in: `/leanwork-execute T-XX` continua executando uma tarefa só.
 - **Decisão (usuário, 2026-12-03: "Importante que o fluxo pause quando precisar de decisão humana"):** em qualquer modo, decisão que é do usuário pausa o fluxo e vira pergunta. O orquestrador nunca a toma no lugar dele, nem para não interromper o modo contínuo.
 - **Decisão:** toda checagem nova nos gates nasce como `WARN`.
-- **Decisão (usuário, 2026-12-03: "Ajustar o gate"):** a T-05 dizia que o `validate_review.py` não mudava, mas ele dava `ERROR` em todo sobrevivente que não apontasse para `Bloqueante`, o que reprovaria a regra nova. O gate passa a aceitar `Importante` quando a coluna RN/CA da linha do sensor traz `—`; com `RN`/`CA`, ou no formato antigo sem a coluna, continua exigindo `Bloqueante`. É afrouxamento, não checagem nova, e vem com dois casos no `selftest.py`.
+- **Decisão (usuário, 2026-12-03: "Ajustar o gate"):** a T-05 dizia que o `validate_review.py` não mudava, mas ele dava `ERROR` em todo sobrevivente que não apontasse para `Bloqueante`, o que reprovaria a regra nova. O gate passa a aceitar `Importante` quando a coluna RN/CA da linha do sensor traz `—`; com `RN`/`CA`, ou no formato antigo sem a coluna, continua exigindo `Bloqueante`. É afrouxamento, não checagem nova, e vem com casos no `selftest.py` (ver `Testes a escrever:` da T-05).
 
 ## 4. Mapa de dependências *(obrigatória se houver mais de 5 tarefas)*
 
@@ -216,7 +216,7 @@ Hoje o sensor amostra mutações, e cada round amostra outras. No round 1, o ver
 - `/leanwork-review`, Passo 7, integra com `Importante` corrigido sem novo round
 
 **Testes a escrever:**
-- *Integration:* casos do `validate_review.py` no `selftest.py`, pela decisão "Ajustar o gate" (seção 3): `review_sensor_sem_regra_aceita_importante`, `review_sensor_sem_regra_aceita_bloqueante`, `review_sensor_com_regra_exige_bloqueante`, `review_sensor_celula_vazia_exige_bloqueante`, `review_sensor_hifen_exige_bloqueante`, `review_sensor_cabecalho_com_espacos`, `review_sensor_linha_curta_sem_traceback` e `review_sensor_sem_regra_recusa_sugestao`. A regra em markdown se verifica no piloto. `Bloqueante` continua levando a `Bloqueado`.
+- *Integration:* casos do `validate_review.py` no `selftest.py`, pela decisão "Ajustar o gate" (seção 3): `review_sensor_sem_regra_aceita_importante`, `review_sensor_sem_regra_aceita_bloqueante`, `review_sensor_com_regra_exige_bloqueante`, `review_sensor_celula_vazia_exige_bloqueante`, `review_sensor_hifen_exige_bloqueante`, `review_sensor_cabecalho_com_espacos`, `review_sensor_linha_curta_sem_traceback`, `review_sensor_sem_regra_recusa_sugestao` e `review_sensor_regra_com_travessao_exige_bloqueante`. A regra em markdown se verifica no piloto. `Bloqueante` continua levando a `Bloqueado`.
 
 ---
 

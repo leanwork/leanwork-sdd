@@ -14,7 +14,7 @@ O que não se negocia nesta skill. O restante do texto é orientação; isto é 
 
 1. Evidência ou zero: `CA-XX` só conta como coberto com `arquivo:linha` e a asserção reproduzida.
 2. Um `Bloqueante` no corpo implica recomendação `Bloqueado`.
-3. Mutante sobrevivente é `Bloqueante` quando o ponto realiza uma `RN-XX` ou um `CA-XX` da tarefa, ou o piso de segurança; fora disso, é `Importante`. Em tarefa sem `RN`/`CA`, o critério de aceite ou a `ADR-XX` que a coluna do sensor cita conta como `RN`/`CA`. O sensor só roda sobre suíte verde.
+3. Mutante sobrevivente é `Bloqueante` quando o ponto realiza uma `RN-XX` ou um `CA-XX` da tarefa, ou o piso de segurança; fora disso, é `Importante`. Em tarefa sem `RN`/`CA`, o critério de aceite, a `ADR-XX` ou a decisão do plano (seção 3) que a coluna do sensor cita conta como `RN`/`CA`. O sensor só roda sobre suíte verde.
 4. Artefato ausente vira lacuna registrada, nunca critério inventado.
 5. O escopo é o diff da `T-XX`, não o codebase.
 
