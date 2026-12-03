@@ -119,9 +119,11 @@ Os testes existem, cobrem o que importa, e passam?
 | A suíte está verde **antes** de qualquer mutação? | O sensor não roda — sobre suíte vermelha, mutante morto e suíte quebrada são indistinguíveis. Registrar no relatório que não rodou e por quê |
 | A mutação foi aplicada num scratch isolado, nunca na worktree do usuário? | PARE. Restaurar a worktree e tratar a run como inválida |
 | O `git status --porcelain` do fim é idêntico ao do começo? | Run **inválida** — não reportar o resultado, nem como mutante morto nem como sobrevivente |
-| A profundidade acompanha o risco das `RN-XX` de `Implementa:` e dos atributos de qualidade da arquitetura? | Ajustar a profundidade — 1-3 mutações no padrão, 5+ em dinheiro, autenticação/autorização ou integridade de dados |
+| No round 1, todos os pontos de decisão das `RN-XX` e `CA-XX` da tarefa foram enumerados **antes** da primeira mutação? | Enumerar antes de mutar — round 1 é a única busca ampla, e ponto que fica de fora não volta a ser procurado |
+| Cada ponto recebeu um mutante, e ponto coberto por mutante morto do mesmo tipo foi registrado como "coberto por #N" em vez de mutado de novo? | Aplicar a regra de parada — uma mutação por ponto |
+| Em tarefa de dinheiro, autenticação/autorização ou integridade de dados, a ferramenta de mutation testing da stack rodou sobre os arquivos da tarefa, quando existe? | Rodar, ou registrar que a stack não tem |
 | Todo mutante sobreviveu ao teste que deveria matá-lo? | **Bloqueante** — o teste não discrimina aquele comportamento |
-| A execução (ou a ausência dela) está registrada na seção "Sensor de discriminação" do relatório? | Sensor invisível não é auditável — registrar |
+| A execução (ou a ausência dela) está registrada na seção "Sensor de discriminação" do relatório, com uma linha por ponto enumerado e não só os sobreviventes? | Sensor invisível não é auditável — registrar a lista inteira |
 
 ### Sinais de problema
 

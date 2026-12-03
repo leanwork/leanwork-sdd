@@ -156,16 +156,18 @@ Verificação dos cenários Gherkin que a tarefa prometeu validar.
 
 ## Sensor de discriminação
 
-**Profundidade:** [padrão (1-3) | completo (risco: dinheiro / auth / integridade de dados)]
+**Busca:** [round 1 — todos os pontos de decisão das `RN`/`CA` da tarefa, única busca ampla | round 2+ — sobreviventes do round anterior e pontos novos da correção]
+**Risco:** [padrão | alto (dinheiro / auth / integridade de dados) — ferramenta da stack: nome ou "não há"]
 **Isolamento:** [git worktree | cópia em diretório temporário]
-**Resultado:** [N/N mortos]
+**Resultado:** [N pontos enumerados — M mortos, S sobreviventes, C cobertos por outro ponto]
 
-| # | Arquivo:linha | Mutação aplicada | Morto? |
-|---|---|---|---|
-| 1 | `src/servico.ext:42` | Condição `x > 0` invertida para `x >= 0` | ✅ Morto |
-| 2 | `src/handler.ext:15` | Chamada obrigatória a `notificar()` removida | ❌ Sobreviveu → R-01 |
+| # | Ponto (arquivo:linha) | RN/CA | Mutação aplicada | Morto? |
+|---|---|---|---|---|
+| 1 | `src/servico.ext:42` — condição de saldo | RN-05 | `x > 0` invertida para `x >= 0` | ✅ Morto |
+| 2 | `src/servico.ext:58` — mesma guarda de saldo, reusada | RN-05 | — | ➖ Coberto por #1 |
+| 3 | `src/handler.ext:15` — notificação obrigatória | CA-06 | Chamada a `notificar()` removida | ❌ Sobreviveu → R-01 |
 
-*Cada sobrevivente aponta o `R-XX` que gerou — mutante sobrevivente é `Bloqueante`, e o finding acusa a asserção fraca, não a mutação.*
+*Uma linha por ponto enumerado, não só os sobreviventes: a lista inteira é o que prova que a busca foi exaustiva. Cada sobrevivente aponta o `R-XX` que gerou — mutante sobrevivente é `Bloqueante`, e o finding acusa a asserção fraca, não a mutação.*
 
 *Quando o sensor não rodou (sem suíte executável, suíte vermelha, repositório em rebase, ambiente sem execução de código), manter a seção e escrever a razão no lugar da tabela. Ausência declarada é informação; seção omitida é silêncio que passa por aprovação.*
 
