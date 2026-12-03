@@ -65,6 +65,8 @@ REQUIRED_FIELDS = (
 
 CA_MARKER = "Critério de aceite"
 TESTS_MARKER = "Testes a escrever"
+BOUNDARY = re.compile(r"fronteira", re.IGNORECASE)
+RULE_ID = re.compile(r"\bRN-\d+")
 
 MAX_ACCEPTANCE_CRITERIA = 5
 
@@ -198,6 +200,13 @@ def check_tests_section(task, diagnostics):
         diagnostics.warn(
             "{} (linha {}): '{}' vazio - declare os cenarios ou marque "
             "'Não aplicável' com a razao".format(task.id, task.line, TESTS_MARKER)
+        )
+        return
+    if RULE_ID.search(task.field("Implementa") or "") and not BOUNDARY.search(body):
+        diagnostics.warn(
+            "{} (linha {}): implementa RN sem fronteiras em '{}' - liste os dois "
+            "lados de cada limite das regras ('*Fronteiras:* 500 aceita, 501 "
+            "recusa') ou '*Fronteiras:* n/a — motivo'".format(task.id, task.line, TESTS_MARKER)
         )
 
 

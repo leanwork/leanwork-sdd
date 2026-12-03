@@ -982,6 +982,41 @@ def build_cases():
         plan_case("plan_valido", "—", None, 0, "0 error(s), 0 warning(s)")
     )
 
+    # -- validate_plan: fronteiras das regras (WARN) ----------------------
+    implements = swap("- **Depende de:** nenhuma\n",
+                      "- **Depende de:** nenhuma\n- **Implementa:** RN-01\n")
+    cases.append(
+        plan_case(
+            "plan_implementa_sem_fronteiras",
+            "—",
+            implements,
+            0,
+            "T-01 (linha 22): implementa RN sem fronteiras em 'Testes a escrever'",
+        )
+    )
+    cases.append(
+        plan_case(
+            "plan_implementa_com_fronteiras",
+            "—",
+            lambda text: swap("- *Unit:* módulo 1 rejeita entrada vazia",
+                              "- *Unit:* módulo 1 rejeita entrada vazia\n"
+                              "- *Fronteiras:* nome até 200: 200 aceita, 201 recusa")(implements(text)),
+            0,
+            "0 error(s), 0 warning(s)",
+        )
+    )
+    cases.append(
+        plan_case(
+            "plan_implementa_fronteiras_na",
+            "—",
+            lambda text: swap("- *Unit:* módulo 1 rejeita entrada vazia",
+                              "- *Unit:* módulo 1 rejeita entrada vazia\n"
+                              "- *Fronteiras:* n/a — a regra não tem limite")(implements(text)),
+            0,
+            "0 error(s), 0 warning(s)",
+        )
+    )
+
     # -- validate_plan: forma de arquivo (envelope e fim de linha) --------
     cases.append(
         plan_case(

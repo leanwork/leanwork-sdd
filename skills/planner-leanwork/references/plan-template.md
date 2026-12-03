@@ -106,6 +106,7 @@ Adaptar conforme a natureza da feature. Mudança pequena e reversível tem a tri
 **Testes a escrever:**
 - *Unit:* [descrever cenários — ex.: "Handler retorna sucesso quando comando válido", "Validator rejeita nome vazio"]
 - *Integration:* [descrever cenários ligados a CA-XX — ex.: "POST /api/foo persiste no banco e retorna 201 (CA-01)"]
+- *Fronteiras:* [cada limite das `RN-XX` de **Implementa:**, com os dois lados — ex.: "nome até 200: 200 aceita, 201 recusa; prazo de 30 s: 29 s responde, 31 s expira; `>` e não `>=`: igual ao limiar não dispara". `n/a — motivo` quando a regra não tem limite]
 - *Não aplicável* se a tarefa for puramente estrutural (ex.: criação de pasta, ajuste de namespace).
 
 **Riscos / pontos de atenção:**

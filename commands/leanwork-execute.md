@@ -75,6 +75,8 @@ Rodar o typecheck/build do projeto antes de rodar a suíte — erro de tipo não
 - Controle de interface: o teste faz o gesto (clica, preenche, envia) e confere o que a tela mostra depois; rótulo presente no markup não prova que funciona
 - Nunca enfraquecer, pular ou apagar teste para fechar o verde. Teste errado de verdade vira pergunta ao usuário
 
+**Conferência das fronteiras.** Para cada limite da linha `*Fronteiras:*` da tarefa, trocar a constante ou o operador no código novo e ver o teste daquele limite quebrar. Sempre no scratch isolado, nunca na árvore do usuário: passos 1, 2, 3, 4, 5 e 6 de `${CLAUDE_PLUGIN_ROOT}/skills/reviewer-leanwork/references/discrimination-sensor.md`, uma troca por fronteira. Teste que não quebra é reforçado antes do commit. É o sensor da review em miniatura, restrito ao que o plano declarou: o verificador continua rodando o dele.
+
 É conferência de quem implementou e não substitui a review: o veredicto continua do verificador.
 
 ### Passo 7 — Fechar o estado

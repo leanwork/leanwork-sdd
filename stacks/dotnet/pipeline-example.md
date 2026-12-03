@@ -231,6 +231,7 @@ Caminho feliz ponta a ponta: listagem, checkout, handler MediatR de compra, decr
 **Testes a escrever:**
 - *Integration:* `CA_01_Compra_com_sucesso_decrementa_estoque` — `POST` contra banco real, asserção sobre o estoque persistido
 - *Component:* estados `default` e `carregando` da `UI-02`
+- *Fronteiras:* janela da oferta (RN-01): no `InicioEm` exato compra, um segundo antes recusa; no `FimEm` exato recusa. Estoque (RN-05): com 1 restante compra e zera, com 0 recusa
 
 #### T-03 — Respeitar o estoque em compras concorrentes
 
@@ -253,6 +254,7 @@ Transação `Serializable` com `SELECT ... WITH (UPDLOCK, ROWLOCK)` na leitura d
 
 **Testes a escrever:**
 - *Stress (xUnit + threads, banco real):* `CA_03_Compra_concorrente_respeita_estoque_atomico` — 100 compras concorrentes com estoque 10 → 10 sucessos, 90 rejeições, estoque final 0
+- *Fronteiras:* estoque (RN-05): 10 compras concorrentes com estoque 10 deixam 0 sem rejeição; a 11ª é rejeitada
 
 **Riscos / pontos de atenção:**
 - Lock pessimista tem custo de bloqueio — monitorar `sys.dm_tran_locks` na primeira janela de Black Friday
@@ -276,6 +278,7 @@ Rejeição antes de tocar o estoque, com erro de negócio. O checkout mostra `UI
 **Testes a escrever:**
 - *Integration:* `CA_02_Segunda_compra_do_mesmo_cliente_e_rejeitada`
 - *Component:* o estado `limiteExcedido` da `UI-02` mantém o resumo do item visível
+- *Fronteiras:* limite por cliente (RN-03): a 1ª unidade compra, a 2ª recusa; outro cliente na mesma oferta compra
 
 ## 9. Pontos de validação humana
 

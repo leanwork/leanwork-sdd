@@ -155,7 +155,7 @@ Conferir na documentação oficial do Claude Code as três premissas da seção 
 
 #### T-03 — Fronteiras declaradas no plano e conferidas pelo autor
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-01
 - **Portas de mão única:** nenhuma
