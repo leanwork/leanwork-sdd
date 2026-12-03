@@ -15,6 +15,7 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
 > **Reviewer:** Claude (skill `reviewer-leanwork` v1.0)
 > **Data:** [AAAA-MM-DD]
 > **Round:** [1 / 2 / 3]
+> **Commit revisado:** [hash curto do último commit da branch que esta review leu — é de onde o round seguinte parte o delta]
 > **Recomendação final:** [✅ Aprovado / ⚠️ Aprovado com ressalvas / ⛔ Bloqueado]
 
 ---
@@ -156,7 +157,7 @@ Verificação dos cenários Gherkin que a tarefa prometeu validar.
 
 ## Sensor de discriminação
 
-**Busca:** [round 1 — todos os pontos de decisão das `RN`/`CA` da tarefa, única busca ampla | round 2+ — sobreviventes do round anterior e pontos novos da correção]
+**Busca:** [round 1 — todos os pontos de decisão das `RN`/`CA` da tarefa, única busca ampla | round 2+ — sobreviventes do round anterior e pontos de decisão novos do delta desde o commit revisado]
 **Risco:** [padrão | alto (dinheiro / auth / integridade de dados) — ferramenta da stack: nome ou "não há"]
 **Isolamento:** [git worktree | cópia em diretório temporário]
 **Resultado:** [N pontos enumerados — M mortos, S sobreviventes, C cobertos por outro ponto]
@@ -235,6 +236,14 @@ Comparação com `[REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD.md]` — quais itens foram re
 | R-01 (round 1) — Faltava teste CA-06 | ✅ Resolvido | Teste criado em `CA_06_*` |
 | R-02 (round 1) — PII em log | ⚠️ Persiste | Ver R-02 deste round |
 | R-03 (round 1) — Magic number | ✅ Resolvido | Constante extraída |
+
+---
+
+## Decisão do usuário *(só no round 3 ou depois, quando o usuário aceita um `Bloqueante`)*
+
+R-02 aceito como `Importante` depois do round 3. Motivo: [o que o usuário disse para aceitar]. Fala do usuário: "[a fala dele, entre aspas, como foi dita]".
+
+*O finding continua `Bloqueante` no corpo, com a severidade que o verificador deu; esta seção é o que explica a recomendação `Aprovado com ressalvas`. Cada `Bloqueante` aceito é citado aqui, com a fala do usuário entre aspas. Antes do round 3, a seção não existe: `Bloqueante` se corrige e se revisa de novo.*
 
 ---
 

@@ -74,7 +74,7 @@ Entram também os **pontos de interface** do código novo: rótulo e texto, atri
 
 **Restaurar a partir da cópia intacta, não de `HEAD`.** Antes da primeira mutação, guardar no scratch uma cópia de cada arquivo que vai ser mutado (`<arquivo>.orig`) e restaurar a partir dela entre uma mutação e outra. `git checkout -- <arquivo>` volta o arquivo para a versão de `HEAD`: quando a review é de trabalho não commitado, e o passo 2 copiou para o scratch os arquivos modificados, isso apaga o código da tarefa, e a partir da segunda mutação o sensor mede o código anterior a ela; com arquivo novo, o comando falha. Ele só serve quando o scratch reflete exatamente o commit sob review. No fallback sem git, a cópia intacta é o único jeito de restaurar.
 
-**O round 1 é a única busca ampla.** Todos os sobreviventes do round 1 entram no relatório de uma vez, para que a correção trate todos juntos. Os rounds seguintes não refazem a enumeração: mutam de novo só os pontos que sobreviveram no round anterior, para confirmar que a asserção foi fortalecida, e os pontos de decisão novos que a correção introduziu.
+**O round 1 é a única busca ampla.** Todos os sobreviventes do round 1 entram no relatório de uma vez, para que a correção trate todos juntos. Os rounds seguintes não refazem a enumeração e revisam o delta, o diff desde o `**Commit revisado:**` do relatório anterior. Mutam de novo os pontos que sobreviveram no round anterior, que é a conferência dos findings dele (a asserção foi fortalecida?), e enumeram só os pontos de decisão novos do delta. Ponto antigo que o delta não tocou não volta a ser procurado.
 
 Catálogo de mutações, todas comportamentais:
 
@@ -129,7 +129,7 @@ O finding aponta a **asserção fraca**, não a mutação. A correção certa é
 |---|---|
 | Round 1 — toda tarefa que tenha teste | Todos os pontos de decisão enumerados no passo 3, um mutante por ponto. Sem `RN`/`CA`, a enumeração parte dos critérios de aceite e das `Decisões base:`; sem nenhum dos três, "sensor sem alvo declarado" |
 | Round 1 de tarefa que toca dinheiro, autenticação/autorização ou integridade de dados | A mesma enumeração, mais a ferramenta de mutation testing da stack quando existir, restrita aos arquivos da tarefa |
-| Rounds seguintes | Só os pontos que sobreviveram no round anterior e os pontos de decisão novos da correção |
+| Rounds seguintes | Os sobreviventes do round anterior, para conferir os findings, e os pontos de decisão novos do delta desde o commit revisado |
 
 A classificação de risco sai de duas fontes objetivas: as `RN-XX` que a tarefa declara em `Implementa:`, e os atributos de qualidade priorizados na proposta arquitetural. **Não sai do palpite do revisor** — senão a profundidade acompanha o tempo disponível em vez do risco.
 

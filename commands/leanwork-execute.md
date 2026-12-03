@@ -48,7 +48,7 @@ Conferir também a linha `**Aprovado:**` no cabeçalho do plano (e do PRD, quand
 A tarefa vive em `task/PLAN-XXX-T-XX`, aberta a partir da branch base — nome, base e diff em `templates/id-conventions.md`, seção "Branch de tarefa".
 
 1. **Árvore limpa.** `git status --porcelain` sem arquivo rastreado modificado ou em stage. Se houver, parar e perguntar ao usuário se commita ou guarda as mudanças — não fazer `stash` nem descartar por conta própria: mudança alheia levada para a branch da tarefa entra no diff que o verificador lê. Arquivo não rastreado não bloqueia, mas não entra nos commits da tarefa
-2. **Branch já existe** (`git branch --list task/PLAN-XXX-T-XX`): é retomada — trabalho interrompido ou review bloqueada. `git switch` para ela e seguir de onde o `Status:` e o último relatório em `docs/reviews/` indicam, sem recriar
+2. **Branch já existe** (`git branch --list task/PLAN-XXX-T-XX`): é retomada — trabalho interrompido ou review bloqueada. `git switch` para ela e seguir de onde o `Status:` e o último relatório em `docs/reviews/` indicam, sem recriar. Na retomada de review bloqueada, a tarefa continua `Bloqueado` enquanto a correção é feita: o Passo 7 não a muda para `Concluído`, e quem tira o bloqueio é o round seguinte sem `Bloqueante` (`/leanwork-review`, Passo 6)
 3. **Branch nova:** `git switch -c task/PLAN-XXX-T-XX <base>`. Com a base atrás do remoto, avisar — atualizar a base é decisão do usuário
 
 Já na branch, atualizar o campo `**Status:**` da tarefa para `Em andamento`. Isso torna a sessão recuperável: se o trabalho for interrompido, o próximo `/leanwork-pipeline` mostra onde parou em vez de sugerir a tarefa como se nada tivesse acontecido.
@@ -104,7 +104,7 @@ Quem implementou não decide se a implementação passou: o verificador é um co
 - **O payload não leva o raciocínio da implementação.** Este contexto tem tudo em memória e vai querer explicar as escolhas; a lista do que não entra está no Passo 4 da review
 - **O veredicto é o do verificador.** Transcrever os `R-XX` com a severidade que ele devolveu. Rebaixar um `Bloqueante` porque "o código está certo" é o autor revisando a si mesmo pela porta dos fundos — discordância vai para o chat, ao lado do relatório, e a decisão é do usuário
 
-Não encadear a review quando a tarefa terminou `Bloqueado` ou quando a execução parou esperando confirmação do usuário.
+Não encadear a review quando a tarefa terminou `Bloqueado` por não ter sido possível concluí-la (Passo 7) ou quando a execução parou esperando confirmação do usuário. A correção de uma review bloqueada encadeia o round seguinte normalmente, com a tarefa ainda `Bloqueado`.
 
 ## O que NÃO fazer
 

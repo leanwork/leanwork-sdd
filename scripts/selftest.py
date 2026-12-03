@@ -1935,6 +1935,199 @@ def build_cases():
             "aponta para R-01, que nao e Bloqueante",
         )
     )
+    previous_round = swap(
+        "## Conclusão",
+        "## Round anterior\n\n"
+        "Comparação com `REVIEW-T-01-2026-09-21.md`.\n\n"
+        "| Item anterior | Status | Comentário |\n"
+        "|---|---|---|\n"
+        "| R-01 (round 1) — Asserção fraca | ✅ Resolvido | Asserção fortalecida |\n\n"
+        "---\n\n"
+        "## Conclusão",
+    )
+
+    def round_header(number, commit=True):
+        field = "\n> **Commit revisado:** `0dea05f`" if commit else ""
+        return swap("> **Round:** 1", "> **Round:** " + str(number) + field)
+
+    def user_decision(quote=True, ids="R-01", marks=('"', '"')):
+        speech = (
+            " Fala do usuário: " + marks[0] + "pode aceitar, o rótulo muda na próxima tarefa"
+            + marks[1] + "."
+        ) if quote else ""
+        return swap(
+            "## Conclusão",
+            "## Decisão do usuário\n\n"
+            + ids + " aceito como Importante depois do round 3." + speech + "\n\n"
+            "---\n\n"
+            "## Conclusão",
+        )
+
+    blocker_kept_approved = swap("### 🟡 Importantes", "### 🔴 Bloqueantes")
+    second_blocker = swap(
+        "---\n\n## Cobertura por RN",
+        "#### R-02 — Fronteira do saque sem teste\n\n"
+        "- **Eixo:** 4. Cobertura de teste\n"
+        "- **Evidência:** `src/modulo1.py:30`\n"
+        "- **Descrição:** o limite do saque não tem teste.\n"
+        "- **Sugestão de correção:** testar os dois lados do limite.\n\n"
+        "---\n\n## Cobertura por RN",
+    )
+    fenced_commit = swap(
+        "## Conclusão",
+        "## Notas\n\n```text\n> **Commit revisado:** `0dea05f`\n```\n\n---\n\n## Conclusão",
+    )
+
+    cases.append(
+        review_case(
+            "review_round2_com_commit_revisado",
+            "—",
+            chain(round_header(2), previous_round),
+            0,
+            "0 error(s), 0 warning(s)",
+            filename="REVIEW-T-01-2026-09-22-round2.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round2_sem_commit_revisado_avisa",
+            "—",
+            chain(round_header(2, commit=False), previous_round),
+            0,
+            "Commit revisado",
+            filename="REVIEW-T-01-2026-09-22-round2.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_rebaixamento_registrado",
+            "—",
+            chain(round_header(3), previous_round, blocker_kept_approved, user_decision()),
+            0,
+            "0 error(s), 0 warning(s)",
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_rebaixamento_sem_registro",
+            "Bloqueante com Aprovado com ressalvas no round 3 sem a decisão do usuário",
+            chain(round_header(3), previous_round, blocker_kept_approved),
+            1,
+            "Bloqueante aberto exige 'Bloqueado'",
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_rebaixamento_sem_fala",
+            "decisão do usuário registrada sem a fala dele",
+            chain(round_header(3), previous_round, blocker_kept_approved, user_decision(quote=False)),
+            1,
+            ("fala do usuario", "1 error(s)"),
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_rebaixamento_sem_o_finding",
+            "decisão do usuário que não cita o Bloqueante rebaixado",
+            chain(round_header(3), previous_round, blocker_kept_approved, user_decision(ids="R-02")),
+            1,
+            ("nao cita R-01", "1 error(s)"),
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round2_rebaixamento_recusado",
+            "rebaixamento de Bloqueante antes do round 3",
+            chain(round_header(2), previous_round, blocker_kept_approved, user_decision()),
+            1,
+            ("so a partir do round 3", "1 error(s)"),
+            filename="REVIEW-T-01-2026-09-22-round2.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_decisao_cita_so_um_bloqueante",
+            "decisão do usuário que cita só um de dois Bloqueantes",
+            chain(round_header(3), previous_round, blocker_kept_approved, second_blocker, user_decision()),
+            1,
+            ("nao cita R-02", "1 error(s)"),
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_fala_com_aspas_tipograficas",
+            "—",
+            chain(round_header(3), previous_round, blocker_kept_approved, user_decision(marks=("\u201c", "\u201d"))),
+            0,
+            "0 error(s), 0 warning(s)",
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_bloqueado_com_decisao_parcial",
+            "—",
+            chain(round_header(3), previous_round, blocker_kept_approved, second_blocker, swap("⚠️ Aprovado com ressalvas", "⛔ Bloqueado"), user_decision()),
+            0,
+            "0 error(s), 0 warning(s)",
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round2_bloqueado_com_decisao_avisa",
+            "—",
+            chain(round_header(2), previous_round, blocker_kept_approved, swap("⚠️ Aprovado com ressalvas", "⛔ Bloqueado"), user_decision()),
+            0,
+            ("so a partir do round 3", "0 error(s)"),
+            filename="REVIEW-T-01-2026-09-22-round2.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round2_sem_bloqueante_com_decisao",
+            "—",
+            chain(round_header(2), previous_round, user_decision()),
+            0,
+            "0 error(s), 0 warning(s)",
+            filename="REVIEW-T-01-2026-09-22-round2.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round2_commit_so_na_cerca_avisa",
+            "—",
+            chain(round_header(2, commit=False), previous_round, fenced_commit),
+            0,
+            "Commit revisado",
+            filename="REVIEW-T-01-2026-09-22-round2.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_titulo_parecido_nao_conta",
+            "seção com título que só contém 'decisão do usuário' não rebaixa Bloqueante",
+            chain(round_header(3), previous_round, blocker_kept_approved, user_decision(), swap("## Decisão do usuário", "## Pendências de decisão do usuário")),
+            1,
+            "Bloqueante aberto exige 'Bloqueado'",
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_aprovado_com_decisao_recusado",
+            "Bloqueante aceito pelo usuário com recomendação Aprovado, e não Aprovado com ressalvas",
+            chain(round_header(3), previous_round, blocker_kept_approved, user_decision(), swap("⚠️ Aprovado com ressalvas", "✅ Aprovado")),
+            1,
+            "Bloqueante aberto exige 'Bloqueado'",
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
     cases.append(
         review_case(
             "review_sensor_ausente_apenas_avisa",
@@ -2449,6 +2642,30 @@ def build_cases():
 # --------------------------------------------------------------------------
 
 
+def missing_expected(expected, output):
+    """Trechos esperados que faltam na saida: com lista, todos sao exigidos."""
+    texts = expected if isinstance(expected, (list, tuple)) else [expected]
+    return [
+        "saida nao contem '{}'".format(text) for text in texts if text not in output
+    ]
+
+
+def runner_checks():
+    """O proprio runner: casos que dependem dele so discriminam se ele discrimina.
+
+    Uma lista em `expect` exige todos os trechos - e e assim que os casos de
+    recusa conferem, junto da mensagem, que o gate deu um erro so.
+    """
+    problems = []
+    if not missing_expected(("presente", "ausente"), "presente"):
+        problems.append("lista em expect aceitou saida sem um dos trechos")
+    if missing_expected(("presente", "outro"), "presente e outro"):
+        problems.append("lista em expect recusou saida com todos os trechos")
+    if not missing_expected("ausente", "presente"):
+        problems.append("expect simples aceitou saida sem o trecho")
+    return problems
+
+
 def run_case(case, root, verbose):
     workspace = root / case["name"]
     workspace.mkdir(parents=True, exist_ok=True)
@@ -2479,8 +2696,7 @@ def run_case(case, root, verbose):
         problems.append(
             "exit {} (esperado {})".format(completed.returncode, case["exit"])
         )
-    if case["expect"] not in output:
-        problems.append("saida nao contem '{}'".format(case["expect"]))
+    problems += missing_expected(case["expect"], output)
     if "check_json" in case and completed.returncode == 0:
         try:
             problems += case["check_json"](json.loads(output))
@@ -2516,6 +2732,10 @@ def main(argv=None):
 
     cases = build_cases()
     failures = 0
+
+    for problem in runner_checks():
+        sys.stdout.write("  FAIL runner — {}\n".format(problem))
+        failures += 1
 
     with tempfile.TemporaryDirectory(prefix="leanwork-selftest-") as temporary:
         root = Path(temporary)
