@@ -62,9 +62,11 @@ git worktree add <scratch> HEAD
 - guarda (validação de entrada, checagem de permissão, retorno antecipado)
 - efeito colateral que a regra exige (a escrita, o evento, a notificação)
 
-Cada ponto recebe um número, o `arquivo:linha` e a `RN-XX` ou o `CA-XX` que realiza. Código novo que não realiza nenhuma das duas fica fora da enumeração; o litmus da asserção rasa continua a cobri-lo por leitura. A lista é feita **antes** da primeira mutação, para que o resultado de uma mutação não decida quais pontos entram.
+Cada ponto recebe um número, o `arquivo:linha` e, na coluna RN/CA do registro, a `RN-XX` ou o `CA-XX` que realiza.
 
-**Tarefa sem `RN-XX` nem `CA-XX`.** Tarefa só de ADR, ou de plano sem PRD, pode ter código e testes sem declarar regra nem cenário. Nesse caso a enumeração usa os itens de `Critério de aceite (testável):` da tarefa e as `ADR-XX` de `Decisões base:`, e a coluna RN/CA do registro cita o critério ou a ADR. Sem nenhum dos três, ou sem código executável novo, o sensor não roda, e a seção do relatório registra "sensor sem alvo declarado" e a razão.
+Entram também os **pontos de interface** do código novo: rótulo e texto, atributo de acessibilidade (`aria-*`, `alt`, `role`), ordenação visual e constante que nenhuma `RN-XX` fixa. Quando nenhuma `RN-XX` nem `CA-XX` da tarefa fixa o valor, a coluna RN/CA leva `—`, e sobrevivente nesse ponto é `Importante` (passo 7). Ponto do **piso de segurança** (PII em log, segredo no código) leva `Piso` na coluna, nunca `—`. O resto do código novo que não realiza nenhuma das duas fica fora da enumeração; o litmus da asserção rasa continua a cobri-lo por leitura. A lista é feita **antes** da primeira mutação, para que o resultado de uma mutação não decida quais pontos entram.
+
+**Tarefa sem `RN-XX` nem `CA-XX`.** Tarefa só de ADR, ou de plano sem PRD, pode ter código e testes sem declarar regra nem cenário. Nesse caso a enumeração usa os itens de `Critério de aceite (testável):` da tarefa, as `ADR-XX` de `Decisões base:` e as decisões do plano (seção 3) que fixam o comportamento do código da tarefa, e a coluna RN/CA do registro cita o critério, a ADR ou a decisão, que contam como `RN`/`CA` para a severidade. Sem nenhuma dessas fontes, ou sem código executável novo, o sensor não roda, e a seção do relatório registra "sensor sem alvo declarado" e a razão.
 
 **Um mutante por ponto, e a regra de parada.** Cada ponto recebe uma mutação: a implementação errada mais provável daquele ponto. Mutante morto fecha o ponto; não se tenta uma segunda mutação nele. Ponto já coberto por mutante morto do mesmo tipo (a mesma guarda num helper chamado de dois handlers, a mesma constante lida em dois lugares) não é mutado de novo: entra no registro como "coberto por #N". Mutante sobrevivente também fecha o ponto: o finding já está dado, e mais mutações no mesmo lugar só repetiriam a evidência.
 
@@ -115,7 +117,7 @@ Este é o passo que torna a técnica segura, e é o primeiro a ser cortado numa 
 
 ### 7. Interpretar o resultado
 
-**Mutante sobrevivente** — os testes passaram com o defeito no lugar — significa que os testes não discriminam aquele comportamento: **finding `Bloqueante`**. Teste que não pega o bug é teste que não existe.
+**Mutante sobrevivente** — os testes passaram com o defeito no lugar — significa que os testes não discriminam aquele comportamento. Quando o ponto realiza uma `RN-XX` ou um `CA-XX` da tarefa, ou o piso de segurança, é **finding `Bloqueante`**: teste que não pega o bug de uma regra é teste que não existe. Sobrevivente em rótulo, texto, `aria-*`, ordenação visual ou constante que nenhuma `RN-XX` fixa é **`Importante`**, e a linha do registro leva `—` na coluna RN/CA (lista em `review-checklist.md`, "O que desce para `Importante`").
 
 O finding aponta a **asserção fraca**, não a mutação. A correção certa é fortalecer a asserção para verificar o comportamento real; a correção errada é acrescentar um teste que mate exatamente aquela mutação e mais nada.
 

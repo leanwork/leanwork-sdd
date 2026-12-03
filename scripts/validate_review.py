@@ -98,6 +98,9 @@ COVERED = ("✅",)
 NOT_COVERED = ("❌", "⚠")
 SURVIVOR_ROW = re.compile(r"^\s*\|.*Sobreviveu", re.IGNORECASE)
 REFERENCED_FINDING = re.compile(r"R-\d{2,}")
+TABLE_ROW = re.compile(r"^\s*\|")
+RULE_COLUMN = "rn/ca"
+NO_RULE = "—"
 
 
 class Block:
@@ -355,8 +358,15 @@ def check_coverage(lines, mask, diagnostics):
                 )
 
 
+def table_cells(line):
+    """Celulas de uma linha de tabela markdown, sem as bordas."""
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
 def check_sensor(lines, mask, findings, diagnostics):
-    """Sensor de discriminacao: mutante sobrevivente exige finding Bloqueante.
+    """Sensor de discriminacao: mutante sobrevivente exige finding Bloqueante,
+    ou Importante quando a coluna RN/CA da linha diz que nenhuma regra da
+    tarefa fixa aquele ponto.
 
     Secao ausente e WARN, nao ERROR: ha projeto legitimo sem suite executavel, e
     o gate nao inventa bloqueio onde nao ha o que medir.
@@ -374,10 +384,34 @@ def check_sensor(lines, mask, findings, diagnostics):
         for finding in findings
         if getattr(finding, "severity", None) == "Bloqueante"
     }
+    importants = {
+        finding.id
+        for finding in findings
+        if getattr(finding, "severity", None) == "Importante"
+    }
+
+    # Tabela no formato com a coluna RN/CA: sobrevivente em ponto que nenhuma
+    # RN/CA da tarefa fixa (travessao, e so ele) pode ser Importante. Celula
+    # vazia nao conta: coluna esquecida em branco nao rebaixa ninguem.
+    # Sem a coluna (formato anterior), todo sobrevivente segue Bloqueante.
+    rule_index = None
 
     for position, line in enumerate(section):
+        if TABLE_ROW.match(line) and not SURVIVOR_ROW.match(line):
+            cells = table_cells(line)
+            normalized = [cell.lower().replace(" ", "") for cell in cells]
+            if RULE_COLUMN in normalized:
+                rule_index = normalized.index(RULE_COLUMN)
+            continue
         if not SURVIVOR_ROW.match(line):
             continue
+        accepted = blockers
+        kind = "Bloqueante"
+        if rule_index is not None:
+            cells = table_cells(line)
+            if rule_index < len(cells) and cells[rule_index] == NO_RULE:
+                accepted = blockers | importants
+                kind = "Bloqueante nem Importante"
         referenced = REFERENCED_FINDING.findall(line)
         if not referenced:
             diagnostics.error(
@@ -387,11 +421,11 @@ def check_sensor(lines, mask, findings, diagnostics):
                 )
             )
             continue
-        if not any(identifier in blockers for identifier in referenced):
+        if not any(identifier in accepted for identifier in referenced):
             diagnostics.error(
                 "Sensor de discriminação (linha {}): mutante sobrevivente aponta "
-                "para {}, que nao e Bloqueante".format(
-                    offset + position + 1, ", ".join(referenced)
+                "para {}, que nao e {}".format(
+                    offset + position + 1, ", ".join(referenced), kind
                 )
             )
 

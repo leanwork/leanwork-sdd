@@ -122,19 +122,30 @@ Os testes existem, cobrem o que importa, e passam?
 | No round 1, todos os pontos de decisão das `RN-XX` e `CA-XX` da tarefa foram enumerados **antes** da primeira mutação? | Enumerar antes de mutar — round 1 é a única busca ampla, e ponto que fica de fora não volta a ser procurado |
 | Cada ponto recebeu um mutante, e ponto coberto por mutante morto do mesmo tipo foi registrado como "coberto por #N" em vez de mutado de novo? | Aplicar a regra de parada — uma mutação por ponto |
 | Em tarefa de dinheiro, autenticação/autorização ou integridade de dados, a ferramenta de mutation testing da stack rodou sobre os arquivos da tarefa, quando existe? | Rodar, ou registrar que a stack não tem |
-| Todo mutante sobreviveu ao teste que deveria matá-lo? | **Bloqueante** — o teste não discrimina aquele comportamento |
+| Algum mutante sobreviveu ao teste que deveria matá-lo? | **Bloqueante** se o ponto realiza `RN`/`CA` da tarefa ou o piso de segurança; **Importante** nos casos da lista abaixo |
 | A execução (ou a ausência dela) está registrada na seção "Sensor de discriminação" do relatório, com uma linha por ponto enumerado e não só os sobreviventes? | Sensor invisível não é auditável — registrar a lista inteira |
 
 ### Sinais de problema
 
 - **Teste cobre o teste**: assertions tautológicas como `Assert.Equal(result, result)`. Bloqueante.
-- **Mutante sobrevivente**: o defeito injetado passou pela suíte. Bloqueante — e o finding aponta a asserção fraca, não a mutação.
+- **Mutante sobrevivente**: o defeito injetado passou pela suíte. Bloqueante quando o ponto realiza uma `RN-XX` ou um `CA-XX` da tarefa, ou o piso de segurança — e o finding aponta a asserção fraca, não a mutação.
 - **Nome do teste carrega o cenário, a asserção não**: `CA_04_Compra_decrementa_estoque` cujo corpo só verifica `status == 200`. O nome declara intenção, a asserção declara o que foi verificado — quando divergem, vale a asserção. Bloqueante para o `CA-XX` correspondente.
 - **Asserção só de chamada**: `verify(repo.save(x))` / `expect(spy).toHaveBeenCalled()` como única verificação de um CA sobre resultado. Importante.
 - **Teste comentado ou marcado com `Skip` sem justificativa**: Bloqueante. Test com skip precisa de justificativa em comentário (referência a issue, motivo).
 - **Teste sem assertion**: arrange/act sem verificação. Bloqueante.
 - **Teste de integração que não vai ao banco/serviço real**: é teste de unit travestido. Importante.
 - **Apenas caminho feliz coberto**: faltam cenários de erro listados em CA. Importante a Bloqueante.
+
+### O que desce para `Importante`
+
+Sobrevivente nestes pontos não bloqueia, desde que nenhuma `RN-XX` nem `CA-XX` da tarefa fixe o valor mutado; quando fixa (o `CA-XX` cita a mensagem, a `RN-XX` fixa a ordem), volta a ser `Bloqueante`:
+
+- rótulo e texto de interface (botão, título, mensagem que o cenário não cita)
+- atributo de acessibilidade (`aria-*`, `alt`, `role`)
+- ordenação visual (ordem de colunas, de itens de menu, de campos)
+- constante que nenhuma `RN-XX` fixa (cor, tamanho de página padrão, intervalo de atualização de tela)
+
+Na tabela do sensor, a linha desse sobrevivente leva `—` na coluna RN/CA, e só o travessão: célula vazia ou outro sinal continua exigindo `Bloqueante` no `validate_review.py`. Ponto do piso de segurança leva `Piso`, nunca `—`. `Importante` se corrige na mesma branch antes da integração, com a suíte verde, sem novo round de review.
 
 ### Calibragem por tipo de tarefa
 
