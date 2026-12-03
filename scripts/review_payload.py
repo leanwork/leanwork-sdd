@@ -164,8 +164,12 @@ def extract(kind, identifier, lines):
     return extract_section(identifier, lines)
 
 
-def resolve_ids(task, sources, root):
-    """Cada ID citado pela tarefa, em ordem, com a origem e o texto dela."""
+def resolve_ids(task, sources, root, diagnostics):
+    """Cada ID citado pela tarefa, em ordem, com a origem e o texto dela.
+
+    ID que existe na origem fora do formato esperado (ADR so numa tabela, por
+    exemplo) nao tem secao para recortar: vai a linha que o cita, com WARN.
+    """
     references, _ = collect_references([task], Diagnostics())
     resolved = []
     seen = set()
@@ -175,13 +179,23 @@ def resolve_ids(task, sources, root):
             if identifier in seen:
                 continue
             seen.add(identifier)
-            entry = {"id": identifier, "tipo": kind, "origem": None, "texto": None}
-            for path in source.paths:
-                text = extract(kind, identifier, unwrap_envelope(read_lines(path)))
-                if text:
-                    entry["origem"] = relative(path, root)
-                    entry["texto"] = text
+            entry = {"id": identifier, "tipo": kind, "origem": None, "texto": None,
+                     "recorte": None}
+            documents = [(path, unwrap_envelope(read_lines(path))) for path in source.paths]
+            for extractor, cut in ((lambda lines: extract(kind, identifier, lines), "secao"),
+                                   (lambda lines: extract_rn(identifier, lines), "mencao")):
+                for path, lines in documents:
+                    text = extractor(lines)
+                    if text:
+                        entry.update(origem=relative(path, root), texto=text, recorte=cut)
+                        break
+                if entry["texto"]:
                     break
+            if entry["recorte"] == "mencao" and kind != "RN":
+                diagnostics.warn(
+                    "{}: texto nao recortado em {} - fora do formato esperado, vai a "
+                    "linha que o cita".format(identifier, entry["origem"])
+                )
             resolved.append(entry)
     return resolved
 
@@ -352,7 +366,7 @@ def build_payload(args, root, plan_path, diagnostics):
         "plano": relative(plan_path, root),
         "round": args.round,
         "tarefa": {"id": task.id, "titulo": task.title, "texto": task_text(lines, task)},
-        "ids": resolve_ids(task, sources, root),
+        "ids": resolve_ids(task, sources, root, diagnostics),
         "git": False,
         "branch": None,
         "base": None,
@@ -409,9 +423,17 @@ def build_payload(args, root, plan_path, diagnostics):
             previous = report["round_anterior"]
             if previous is not None:
                 if previous["commit_revisado"]:
-                    previous["delta_stat"] = (run_git(root, [
+                    delta = run_git(root, [
                         "diff", "--stat", "{}..{}".format(previous["commit_revisado"], branch)
-                    ]) or "").rstrip()
+                    ])
+                    if delta is None:
+                        diagnostics.warn(
+                            "commit revisado {} nao encontrado no git: delta nao calculado; "
+                            "deduzir pelo git log e avisar no chat".format(
+                                previous["commit_revisado"])
+                        )
+                    else:
+                        previous["delta_stat"] = delta.rstrip()
                 else:
                     diagnostics.warn(
                         "relatorio anterior sem **Commit revisado:** - o delta nao foi "
@@ -467,7 +489,10 @@ def render_markdown(report):
         out += ["### {} ({}) — {}".format(item["id"], KIND_LABEL[item["tipo"]], origin), ""]
         if item["texto"] is None:
             out += ["Texto não resolvido: artefato de origem ausente, ID não verificado.", ""]
-        elif item["tipo"] == "CA":
+            continue
+        if item["recorte"] == "mencao" and item["tipo"] != "RN":
+            out += ["Fora do formato esperado: segue a linha que cita o ID.", ""]
+        if item["tipo"] == "CA":
             out += [fenced(item["texto"], "gherkin"), ""]
         else:
             out += [item["texto"], ""]
@@ -517,6 +542,9 @@ def render_markdown(report):
             out += ["Delta (`git diff --stat {}..{}`):".format(
                 previous["commit_revisado"], report["branch"]), "",
                 fenced(previous["delta_stat"] or "(delta vazio)"), ""]
+        elif previous["commit_revisado"] and report["git"] and not implementer:
+            out += ["Delta não calculado: o commit `{}` não existe no git. Deduzir pelo "
+                    "`git log`.".format(previous["commit_revisado"]), ""]
         out += [fenced(previous["conteudo"], "markdown"), ""]
 
     if report["sensor"]:
