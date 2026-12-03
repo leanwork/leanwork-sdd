@@ -338,14 +338,15 @@ O handler está bem estruturado e a ADR-002 foi respeitada literalmente. O bloqu
 
 ## Sensor de discriminação
 
-**Profundidade:** completo (risco: integridade de dados — overselling)
+**Busca:** round 1 — todos os pontos de decisão das `RN`/`CA` da tarefa, única busca ampla
+**Risco:** alto (integridade de dados — overselling) — ferramenta da stack: não há no projeto
 **Isolamento:** git worktree
-**Resultado:** 1/2 mortos
+**Resultado:** 2 pontos enumerados — 1 morto, 1 sobrevivente, 0 cobertos por outro ponto
 
-| # | Arquivo:linha | Mutação aplicada | Morto? |
-|---|---|---|---|
-| 1 | `src/Contoso.Infrastructure/Persistence/Repositories/FlashSaleRepository.cs:27` | `WITH (UPDLOCK, ROWLOCK)` removido da leitura da oferta | ❌ Sobreviveu → R-01 |
-| 2 | `src/Contoso.Application/Features/FlashSale/Commands/ComprarOferta/ComprarOfertaHandler.cs:41` | Decremento `EstoqueRestante -= 1` removido | ✅ Morto |
+| # | Ponto (arquivo:linha) | RN/CA | Mutação aplicada | Morto? |
+|---|---|---|---|---|
+| 1 | `src/Contoso.Infrastructure/Persistence/Repositories/FlashSaleRepository.cs:27` — lock na leitura da oferta | RN-05, CA-03 | `WITH (UPDLOCK, ROWLOCK)` removido | ❌ Sobreviveu → R-01 |
+| 2 | `src/Contoso.Application/Features/FlashSale/Commands/ComprarOferta/ComprarOfertaHandler.cs:41` — decremento do estoque | RN-05 | Decremento `EstoqueRestante -= 1` removido | ✅ Morto |
 
 ## Cobertura por CA (Valida)
 

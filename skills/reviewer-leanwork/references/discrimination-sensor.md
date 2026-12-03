@@ -50,9 +50,25 @@ git worktree add <scratch> HEAD
 
 **Repositório em merge ou rebase em andamento:** `git worktree add` falha ou produz estado confuso. Não tentar contornar. Reportar ao usuário que o sensor não rodou e por quê, e seguir a review sem ele — com a lacuna declarada no relatório. Um sensor que exige do usuário abortar um rebase em andamento para acontecer custa mais do que entrega.
 
-### 3. Injetar a falha comportamental
+### 3. Enumerar os pontos de decisão e injetar as falhas
 
 **Somente dentro do scratch.** A mutação vai no código **novo da tarefa**, não em código pré-existente — o sensor mede os testes que esta review está avaliando.
+
+**Enumerar antes de mutar.** No round 1, o verificador lista **todos** os pontos de decisão do código novo que realizam uma `RN-XX` de `Implementa:` ou um `CA-XX` de `Valida:`:
+
+- condição e operador de comparação (`>` contra `>=`, `&&` contra `||`)
+- constante que a regra fixa (limite, prazo, tamanho de lote, timeout)
+- ramo de erro (o `catch`, o retorno de falha, o status de recusa)
+- guarda (validação de entrada, checagem de permissão, retorno antecipado)
+- efeito colateral que a regra exige (a escrita, o evento, a notificação)
+
+Cada ponto recebe um número, o `arquivo:linha` e a `RN-XX` ou o `CA-XX` que realiza. Código novo que não realiza nenhuma das duas fica fora da enumeração; o litmus da asserção rasa continua a cobri-lo por leitura. A lista é feita **antes** da primeira mutação, para que o resultado de uma mutação não decida quais pontos entram.
+
+**Um mutante por ponto, e a regra de parada.** Cada ponto recebe uma mutação: a implementação errada mais provável daquele ponto. Mutante morto fecha o ponto; não se tenta uma segunda mutação nele. Ponto já coberto por mutante morto do mesmo tipo (a mesma guarda num helper chamado de dois handlers, a mesma constante lida em dois lugares) não é mutado de novo: entra no registro como "coberto por #N". Mutante sobrevivente também fecha o ponto: o finding já está dado, e mais mutações no mesmo lugar só repetiriam a evidência.
+
+**Agrupar por arquivo.** Para conter o custo, as mutações rodam arquivo a arquivo no mesmo scratch: aplicar a mutação de um ponto, rodar o filtro de testes do módulo (não a suíte inteira), restaurar o arquivo no scratch (`git checkout -- <arquivo>` dentro dele) e seguir para o próximo ponto do mesmo arquivo. O scratch é descartado uma vez, no fim (passo 5).
+
+**O round 1 é a única busca ampla.** Todos os sobreviventes do round 1 entram no relatório de uma vez, para que a correção trate todos juntos. Os rounds seguintes não refazem a enumeração: mutam de novo só os pontos que sobreviveram no round anterior, para confirmar que a asserção foi fortalecida, e os pontos de decisão novos que a correção introduziu.
 
 Catálogo de mutações, todas comportamentais:
 
@@ -69,7 +85,7 @@ Escolher a mutação pela **implementação errada mais provável** daquele trec
 
 ### 4. Rodar os testes
 
-Rodar, contra o scratch, os testes que cobrem o código mutado. A suíte inteira serve, mas é desperdício quando o alvo é conhecido.
+Rodar, contra o scratch, os testes que cobrem o código mutado — o filtro de testes do módulo, uma vez por mutação. A suíte inteira serve, mas é desperdício quando o alvo é conhecido.
 
 ### 5. Confirmar que o mutante morreu, e descartar o scratch
 
@@ -105,8 +121,9 @@ O finding aponta a **asserção fraca**, não a mutação. A correção certa é
 
 | Contexto | Profundidade |
 |---|---|
-| Padrão — toda tarefa que tenha teste | 1-3 mutações no código novo de maior risco |
-| Tarefa que toca dinheiro, autenticação/autorização ou integridade de dados | 5+ mutações cobrindo todos os ramos, ou a ferramenta de mutation testing da stack quando existir |
+| Round 1 — toda tarefa que tenha teste | Todos os pontos de decisão enumerados no passo 3, um mutante por ponto |
+| Round 1 de tarefa que toca dinheiro, autenticação/autorização ou integridade de dados | A mesma enumeração, mais a ferramenta de mutation testing da stack quando existir, restrita aos arquivos da tarefa |
+| Rounds seguintes | Só os pontos que sobreviveram no round anterior e os pontos de decisão novos da correção |
 
 A classificação de risco sai de duas fontes objetivas: as `RN-XX` que a tarefa declara em `Implementa:`, e os atributos de qualidade priorizados na proposta arquitetural. **Não sai do palpite do revisor** — senão a profundidade acompanha o tempo disponível em vez do risco.
 
@@ -114,6 +131,6 @@ A classificação de risco sai de duas fontes objetivas: as `RN-XX` que a tarefa
 
 ## Registro no relatório
 
-Toda execução do sensor vai para a seção "Sensor de discriminação" do relatório, com a profundidade, o mecanismo de isolamento usado e uma linha por mutação tentada. Sensor que roda e não é registrado é invisível e não auditável — exatamente o tipo de regra que o pipeline existe para eliminar.
+Toda execução do sensor vai para a seção "Sensor de discriminação" do relatório, com o round, o mecanismo de isolamento usado e **uma linha por ponto enumerado** — morto, sobrevivente ou coberto por outro ponto, não só os sobreviventes. A lista inteira é o que mostra que a busca foi exaustiva: um relatório que só traz os sobreviventes não distingue "todos os outros pontos morreram" de "os outros pontos não foram tentados". Sensor que roda e não é registrado é invisível e não auditável — exatamente o tipo de regra que o pipeline existe para eliminar.
 
 Quando o sensor **não** rodou (sem suíte executável, repositório em rebase, ambiente sem execução de código), a seção registra isso e a razão. Ausência declarada é informação; seção omitida é silêncio que passa por aprovação.

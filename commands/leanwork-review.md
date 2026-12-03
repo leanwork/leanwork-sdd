@@ -71,7 +71,7 @@ A única escrita permitida ao verificador é o **scratch isolado do sensor de di
    ```
 
    Sem commit ainda, enviar "sem commit — trailer não verificável" em vez da saída. É o insumo do eixo 2: o verificador interpreta, não reconfere à mão
-8. A instrução de **executar o sensor de discriminação** do eixo 4, com a profundidade derivada das `RN-XX` que a tarefa declara em `Implementa:` — é o verificador quem roda o sensor, porque é ele quem tem o código sob review em contexto
+8. A instrução de **executar o sensor de discriminação** do eixo 4, com o risco derivado das `RN-XX` que a tarefa declara em `Implementa:` — é o verificador quem roda o sensor, porque é ele quem tem o código sob review em contexto. No round 1, o payload diz com estas palavras que **o round 1 é a única busca ampla**: o verificador enumera todos os pontos de decisão das `RN-XX` e `CA-XX` da tarefa, muta cada um e reporta todos os sobreviventes de uma vez, porque não haverá nova busca no round seguinte. No round N+1, o payload diz que a busca ampla já foi feita e que o sensor roda só nos pontos que sobreviveram no round anterior e nos pontos de decisão novos da correção (`discrimination-sensor.md`, passo 3)
 
 O sensor exige capacidade de executar comandos (git e o runner de testes da stack). Se o sub-agente não tiver essa capacidade no ambiente, ele não improvisa: devolve a seção "Sensor de discriminação" registrando que não rodou e por quê, como manda `discrimination-sensor.md`. Ausência declarada é informação; seção omitida é silêncio que passa por aprovação.
 

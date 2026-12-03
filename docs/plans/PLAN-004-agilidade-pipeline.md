@@ -178,7 +178,7 @@ A maior parte dos `Bloqueante` do piloto é fronteira de regra sem teste: 500 ca
 
 #### T-04 — Round 1 exaustivo
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-01
 - **Portas de mão única:** nenhuma
