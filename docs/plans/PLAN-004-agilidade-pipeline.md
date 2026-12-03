@@ -222,7 +222,8 @@ Hoje o sensor amostra mutações, e cada round amostra outras. No round 1, o ver
 
 #### T-06 — Rounds seguintes por delta e teto de três rounds
 
-- **Status:** Concluído
+- **Status:** Bloqueado
+- **Bloqueio:** R-01, R-02 (REVIEW-PLAN-004-T-06-2026-12-03)
 - **Complexidade:** Média
 - **Depende de:** T-05
 - **Portas de mão única:** nenhuma
