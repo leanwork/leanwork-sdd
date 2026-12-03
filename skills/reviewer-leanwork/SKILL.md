@@ -14,7 +14,7 @@ O que não se negocia nesta skill. O restante do texto é orientação; isto é 
 
 1. Evidência ou zero: `CA-XX` só conta como coberto com `arquivo:linha` e a asserção reproduzida.
 2. Um `Bloqueante` no corpo implica recomendação `Bloqueado`.
-3. Mutante sobrevivente é `Bloqueante`; o sensor só roda sobre suíte verde.
+3. Mutante sobrevivente é `Bloqueante` quando o ponto realiza uma `RN-XX` ou um `CA-XX` da tarefa, ou o piso de segurança; fora disso, é `Importante`. O sensor só roda sobre suíte verde.
 4. Artefato ausente vira lacuna registrada, nunca critério inventado.
 5. O escopo é o diff da `T-XX`, não o codebase.
 
@@ -23,7 +23,7 @@ O que não se negocia nesta skill. O restante do texto é orientação; isto é 
 - **Stack-agnóstica.** Descobre a stack do projeto sob revisão e adapta os critérios. Não vem pronta para .NET, Node, Python ou qualquer outra — aprende pelo contexto do projeto.
 - **Honesta, sem complacência.** Review frouxo é review inútil. Aponta problemas reais com evidência. Não confunde gentileza com qualidade.
 - **Baseada em evidência.** Cada item R-XX cita arquivo e linha (ou cita ausência objetiva, ex.: "não existe teste cobrindo CA-04").
-- **Calibrada por severidade.** Itens são `Bloqueante` (merge negado até resolver), `Importante` (resolver nesta tarefa ou na próxima), ou `Sugestão` (melhoria opcional).
+- **Calibrada por severidade.** Itens são `Bloqueante` (merge negado até resolver), `Importante` (corrigido na mesma branch antes da integração, sem novo round), ou `Sugestão` (melhoria opcional).
 - **Sem invenção.** Se faltar contexto (PRD, plano, CLAUDE.md), declara a lacuna no relatório e segue com review degradado, em vez de inventar critérios.
 - **Não-trivial.** Não comenta o que linter/formatter já cobre. Foca em decisões que exigem julgamento humano (ou de agente bem instruído).
 
@@ -162,7 +162,7 @@ Aplicar imaginando a implementação errada mais provável para aquele comportam
 
 **Pré-condição: a suíte precisa estar verde.** Rodar o sensor sobre suíte vermelha não significa nada — os testes já falham sem o defeito, então nada distingue mutante morto de suíte quebrada. Confirmar o verde primeiro; se não der para rodar a suíte, o sensor não roda, e a seção do relatório registra isso e a razão.
 
-**Mutante sobrevivente é `Bloqueante`**: teste que não pega o bug é teste que não existe. O finding aponta a asserção fraca, não a mutação.
+**Mutante sobrevivente em `RN`/`CA` da tarefa é `Bloqueante`**: teste que não pega o bug de uma regra é teste que não existe. Vale também para o piso de segurança. Sobrevivente em rótulo, texto, `aria-*`, ordenação visual ou constante que nenhuma `RN-XX` fixa é `Importante`, e a linha do sensor leva `—` na coluna RN/CA (lista em `references/review-checklist.md`). Nos dois casos, o finding aponta a asserção fraca, não a mutação.
 
 ### Eixo 5 — Qualidade do código (calibrada pela stack)
 

@@ -1821,6 +1821,41 @@ def build_cases():
             "mutante sobrevivente sem R-XX correspondente",
         )
     )
+    old_sensor_table = (
+        "| # | Arquivo:linha | Mutação aplicada | Morto? |\n"
+        "|---|---|---|---|\n"
+        "| 1 | `src/modulo1.py:42` | Condição `saldo > 0` invertida para `saldo >= 0` | ✅ Morto |\n"
+        "| 2 | `src/modulo1.py:30` | Retorno trocado de 200 para 204 | ✅ Morto |\n"
+    )
+
+    def sensor_rule_table(rule_cell):
+        return swap(
+            old_sensor_table,
+            "| # | Ponto (arquivo:linha) | RN/CA | Mutação aplicada | Morto? |\n"
+            "|---|---|---|---|---|\n"
+            "| 1 | `src/modulo1.py:42` — guarda de saldo | RN-01 | `saldo > 0` invertida para `saldo >= 0` | ✅ Morto |\n"
+            "| 2 | `src/modulo1.py:30` — rótulo do botão | " + rule_cell
+            + " | Texto do rótulo trocado | ❌ Sobreviveu → R-01 |\n",
+        )
+
+    cases.append(
+        review_case(
+            "review_sensor_sem_regra_aceita_importante",
+            "—",
+            sensor_rule_table("—"),
+            0,
+            "0 error(s)",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_sensor_com_regra_exige_bloqueante",
+            "mutante sobrevivente em ponto de RN-XX apontando para finding Importante",
+            sensor_rule_table("RN-01"),
+            1,
+            "aponta para R-01, que nao e Bloqueante",
+        )
+    )
     cases.append(
         review_case(
             "review_sensor_ausente_apenas_avisa",

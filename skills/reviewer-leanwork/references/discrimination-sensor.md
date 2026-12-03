@@ -115,7 +115,7 @@ Este é o passo que torna a técnica segura, e é o primeiro a ser cortado numa 
 
 ### 7. Interpretar o resultado
 
-**Mutante sobrevivente** — os testes passaram com o defeito no lugar — significa que os testes não discriminam aquele comportamento: **finding `Bloqueante`**. Teste que não pega o bug é teste que não existe.
+**Mutante sobrevivente** — os testes passaram com o defeito no lugar — significa que os testes não discriminam aquele comportamento. Quando o ponto realiza uma `RN-XX` ou um `CA-XX` da tarefa, ou o piso de segurança, é **finding `Bloqueante`**: teste que não pega o bug de uma regra é teste que não existe. Sobrevivente em rótulo, texto, `aria-*`, ordenação visual ou constante que nenhuma `RN-XX` fixa é **`Importante`**, e a linha do registro leva `—` na coluna RN/CA (lista em `review-checklist.md`, "O que desce para `Importante`").
 
 O finding aponta a **asserção fraca**, não a mutação. A correção certa é fortalecer a asserção para verificar o comportamento real; a correção errada é acrescentar um teste que mate exatamente aquela mutação e mais nada.
 

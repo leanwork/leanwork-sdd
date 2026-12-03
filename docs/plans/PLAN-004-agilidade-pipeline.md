@@ -68,6 +68,7 @@ Decisões já tomadas (não reabrir sem passar pelo ponto de validação humana 
 - **Decisão (usuário, 2026-12-03: "fazer clear em cada rodada, a nao ser que a implementação e review executem em contextos limpos fazendo com que a principal fique enxuta"):** o modo contínuo só existe se implementador e verificador rodarem em contextos limpos e o contexto principal guardar só o resumo de cada tarefa. Sem essa garantia (T-02), não há modo contínuo: cada tarefa é uma rodada, com `/clear` entre elas, como hoje. Com a garantia, não há orçamento de N tarefas nem `/clear` obrigatório. O modo é opt-in: `/leanwork-execute T-XX` continua executando uma tarefa só.
 - **Decisão (usuário, 2026-12-03: "Importante que o fluxo pause quando precisar de decisão humana"):** em qualquer modo, decisão que é do usuário pausa o fluxo e vira pergunta. O orquestrador nunca a toma no lugar dele, nem para não interromper o modo contínuo.
 - **Decisão:** toda checagem nova nos gates nasce como `WARN`.
+- **Decisão (usuário, 2026-12-03: "Ajustar o gate"):** a T-05 dizia que o `validate_review.py` não mudava, mas ele dava `ERROR` em todo sobrevivente que não apontasse para `Bloqueante`, o que reprovaria a regra nova. O gate passa a aceitar `Importante` quando a coluna RN/CA da linha do sensor traz `—`; com `RN`/`CA`, ou no formato antigo sem a coluna, continua exigindo `Bloqueante`. É afrouxamento, não checagem nova, e vem com dois casos no `selftest.py`.
 
 ## 4. Mapa de dependências *(obrigatória se houver mais de 5 tarefas)*
 
@@ -201,7 +202,7 @@ Hoje o sensor amostra mutações, e cada round amostra outras. No round 1, o ver
 
 #### T-05 — Severidade calibrada e `Importante` sem novo round
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Baixa
 - **Depende de:** T-04
 - **Portas de mão única:** nenhuma
