@@ -63,7 +63,7 @@ A única escrita permitida ao verificador é o **scratch isolado do sensor de di
 3. O diff sob review — com branch de tarefa, a saída de `git diff <base>...task/PLAN-XXX-T-XX` e o nome da branch, para o verificador ler os arquivos inteiros nela
 4. A stack detectada **e a fonte dela** (Passo 3)
 5. Os padrões lidos do `CLAUDE.md` da raiz e do módulo afetado
-6. Quando for round N+1, o relatório do round anterior
+6. Quando for round N+1, o relatório do round anterior e o **delta**: `git diff <commit revisado>..task/PLAN-XXX-T-XX`, a partir do `**Commit revisado:**` do cabeçalho dele. O diff completo da tarefa continua disponível para leitura, mas o que se revisa é o delta e os findings anteriores
 7. A saída do `check_commit.py` para cada commit da tarefa — os que citam a `T-XX` (`git log --grep "T-XX" --format=%h`), um por um:
 
    ```bash
@@ -71,7 +71,7 @@ A única escrita permitida ao verificador é o **scratch isolado do sensor de di
    ```
 
    Sem commit ainda, enviar "sem commit — trailer não verificável" em vez da saída. É o insumo do eixo 2: o verificador interpreta, não reconfere à mão
-8. A instrução de **executar o sensor de discriminação** do eixo 4, com o risco derivado das `RN-XX` que a tarefa declara em `Implementa:` — é o verificador quem roda o sensor, porque é ele quem tem o código sob review em contexto. No round 1, o payload diz com estas palavras que **o round 1 é a única busca ampla**: o verificador enumera todos os pontos de decisão das `RN-XX` e `CA-XX` da tarefa, muta cada um e reporta todos os sobreviventes de uma vez, porque não haverá nova busca no round seguinte. No round N+1, o payload diz que a busca ampla já foi feita e que o sensor roda só nos pontos que sobreviveram no round anterior e nos pontos de decisão novos da correção (`discrimination-sensor.md`, passo 3)
+8. A instrução de **executar o sensor de discriminação** do eixo 4, com o risco derivado das `RN-XX` que a tarefa declara em `Implementa:` — é o verificador quem roda o sensor, porque é ele quem tem o código sob review em contexto. No round 1, o payload diz com estas palavras que **o round 1 é a única busca ampla**: o verificador enumera todos os pontos de decisão das `RN-XX` e `CA-XX` da tarefa, muta cada um e reporta todos os sobreviventes de uma vez, porque não haverá nova busca no round seguinte. No round N+1, o payload diz que a busca ampla já foi feita e que o sensor roda só nos pontos que sobreviveram no round anterior, para conferir os findings, e nos pontos de decisão novos do delta (`discrimination-sensor.md`, passo 3)
 
 O sensor exige capacidade de executar comandos (git e o runner de testes da stack). Se o sub-agente não tiver essa capacidade no ambiente, ele não improvisa: devolve a seção "Sensor de discriminação" registrando que não rodou e por quê, como manda `discrimination-sensor.md`. Ausência declarada é informação; seção omitida é silêncio que passa por aprovação.
 
@@ -91,7 +91,7 @@ A skill `reviewer-leanwork` continua sendo a fonte do método — os 5 eixos (ad
 
 ### Passo 5 — Salvar o relatório
 
-Sugira salvar em `docs/reviews/REVIEW-{PLAN-XXX}-{T-XX}-{data-iso}.md`. Se o projeto usa outra convenção (ex.: comentário direto no PR sem versionar), perguntar ao usuário.
+Sugira salvar em `docs/reviews/REVIEW-{PLAN-XXX}-{T-XX}-{data-iso}.md`. Em todo round, o cabeçalho leva o `**Commit revisado:**`: o último commit da branch que o verificador leu (`git log -1 --format=%h task/PLAN-XXX-T-XX`, no momento do despacho). É dele que o round seguinte parte o delta. Se o projeto usa outra convenção (ex.: comentário direto no PR sem versionar), perguntar ao usuário.
 
 **Gate — validar o relatório antes de entregar.** O hook do plugin roda `validate_review.py` a cada gravação em `docs/reviews/` e devolve os `ERROR` (finding sem `arquivo:linha`, cobertura sem evidência, recomendação fora do vocabulário ou incoerente com `Bloqueante`): corrigir até passar; relatório reprovado não é entregue.
 Sem o hook, rodar `python "${CLAUDE_PLUGIN_ROOT}/scripts/validate_review.py" docs/reviews/REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD.md` — exit diferente de zero é PARE; `WARN` não reprova. Se o `Bash` pedir confirmação apesar do `allowed-tools`, é regra mais larga nas settings do usuário (`permission-catalog.md`, "Sombra de prefixo entre baldes"): confirmar ou ajustar, nunca pular a validação.
@@ -121,7 +121,8 @@ O plano é a fonte de verdade do estado: um review bloqueante que não aparece n
 
 Só com branch de tarefa (Passo 1). Primeiro, commitar na branch o relatório e, se o Passo 6 mexeu nele, o plano — `git add` desses arquivos, mensagem com o trailer `Refs: T-XX`, conferida pelo `check_commit.py` como no `/leanwork-execute`.
 
-- **Com `Bloqueante`:** a branch fica como está e o trabalho continua nela. Avisar que a correção é commitada na própria `task/PLAN-XXX-T-XX` e que o próximo `/leanwork-review T-XX` é o round seguinte. Não integrar
+- **Com `Bloqueante`, no round 1 ou 2:** a branch fica como está e o trabalho continua nela. Avisar que a correção é commitada na própria `task/PLAN-XXX-T-XX` e que o próximo `/leanwork-review T-XX` é o round seguinte. Não integrar
+- **Com `Bloqueante` no round 3 ou depois:** ver "Teto de três rounds" nos casos especiais. Não disparar o round seguinte
 - **Com `Importante` e sem `Bloqueante`:** corrigir cada `Importante` na própria `task/PLAN-XXX-T-XX` antes de integrar, **sem novo round de review**. Rodar o typecheck/build e a suíte, que precisam ficar verdes, e commitar com o trailer `Refs: T-XX` e os `R-XX` corrigidos no corpo da mensagem (`Corrige R-01, R-02 (REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD)`). `Importante` que não dá para corrigir sem decisão do usuário — muda escopo, pede regra que o PRD não tem, vale mais como tarefa própria — **pausa**: mostrar o finding e perguntar se vira tarefa nova via `planner-leanwork` ou fica registrado no relatório. Depois, integrar como abaixo. `Sugestão` não se corrige por obrigação
 - **Sem `Bloqueante`** (`Aprovado` ou `Aprovado com ressalvas`, com os `Importante` já tratados): `git switch <base>` e `git merge --no-ff task/PLAN-XXX-T-XX`, com a mensagem `Integra T-XX: <título da tarefa>` e o trailer `Refs: T-XX`. Merge sem conflito → `git branch -d task/PLAN-XXX-T-XX`; o `-d` minúsculo recusa apagar o que não foi integrado, e é essa recusa que se quer
 - **Conflito:** `git merge --abort`, voltar para a branch da tarefa e listar os arquivos em conflito. Não resolver por conta própria — resolução de conflito é código novo que nenhuma review leu
@@ -142,8 +143,20 @@ Se já existe `REVIEW-{PLAN-XXX}-{T-XX}-*.md` para a mesma tarefa:
 
 1. Determinar o round: contar os relatórios existentes da tarefa. O novo é o round N+1 (sem sufixo = round 1, `-round2`, `-round3`, ...)
 2. Ler o **relatório mais recente** e preencher a seção "Round anterior" do template, item a item: cada `R-XX` do round anterior marcado como resolvido, persistente ou não verificável
-3. Salvar como `REVIEW-{PLAN-XXX}-{T-XX}-{data-iso}-round{N+1}.md`. Não editar o relatório anterior — o histórico de qualidade da tarefa é a sequência deles
-4. Numerar os findings novos a partir de `R-01` **deste** relatório. A numeração de `R-XX` é local ao relatório: ao citar um finding fora dele, qualificar com o nome do arquivo (`R-01 (REVIEW-PLAN-001-T-04-2026-06-15)`)
+3. Revisar o **delta**, não a tarefa de novo: o diff desde o `**Commit revisado:**` do relatório anterior. O round seguinte confere os findings do anterior e o código que a correção mudou; não há nova busca ampla, nem no sensor (só os sobreviventes do round anterior e os pontos de decisão novos do delta), nem nos eixos. Relatório anterior sem o campo (formato antigo): usar o commit do relatório anterior no `git log` e avisar no chat que o delta foi deduzido
+4. Preencher o `**Commit revisado:**` do relatório novo com o último commit da branch que o verificador leu (`git log -1 --format=%h task/PLAN-XXX-T-XX`, no momento do despacho). O `validate_review.py` dá `WARN` em round 2+ sem ele
+5. Salvar como `REVIEW-{PLAN-XXX}-{T-XX}-{data-iso}-round{N+1}.md`. Não editar o relatório anterior — o histórico de qualidade da tarefa é a sequência deles
+6. Numerar os findings novos a partir de `R-01` **deste** relatório. A numeração de `R-XX` é local ao relatório: ao citar um finding fora dele, qualificar com o nome do arquivo (`R-01 (REVIEW-PLAN-001-T-04-2026-06-15)`)
+
+### Teto de três rounds
+
+A review tem no máximo três rounds por tarefa. Se o round 3 ainda tiver `Bloqueante`, o comando **pausa**: não dispara o round 4, não rebaixa nada e não integra. Mostrar os `Bloqueante` com a evidência e perguntar ao usuário qual das três saídas ele quer:
+
+1. **Corrigir e pedir um round extra.** A correção vai na própria branch, e o round 4 roda porque o usuário pediu, com as mesmas regras de delta. O pipeline nunca o dispara sozinho, nem no modo contínuo
+2. **Aceitar como `Importante`.** O relatório do round 3 ganha a seção "Decisão do usuário" do template, citando cada `Bloqueante` aceito, o motivo e a fala do usuário entre aspas. A recomendação passa a `Aprovado com ressalvas`; o finding continua `Bloqueante` no corpo, com a severidade que o verificador deu. O `validate_review.py` aceita essa combinação só no round 3 ou depois e só com a decisão registrada. Depois, integrar pelo Passo 7
+3. **Abrir tarefa nova.** A correção vira tarefa via `planner-leanwork`. A `T-XX` fica `Bloqueado`, com o `**Bloqueio:**` apontando para os `R-XX` e para a tarefa nova, e a branch não é integrada até o usuário decidir
+
+A escolha é do usuário em qualquer modo de execução. O orquestrador não escolhe por ele, nem para não interromper o fluxo.
 
 ### Projeto sem artefatos SDD
 

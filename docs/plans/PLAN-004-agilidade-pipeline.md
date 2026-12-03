@@ -222,7 +222,7 @@ Hoje o sensor amostra mutações, e cada round amostra outras. No round 1, o ver
 
 #### T-06 — Rounds seguintes por delta e teto de três rounds
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-05
 - **Portas de mão única:** nenhuma

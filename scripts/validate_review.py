@@ -99,6 +99,10 @@ NOT_COVERED = ("❌", "⚠")
 SURVIVOR_ROW = re.compile(r"^\s*\|.*Sobreviveu", re.IGNORECASE)
 REFERENCED_FINDING = re.compile(r"R-\d{2,}")
 TABLE_ROW = re.compile(r"^\s*\|")
+ROUND_SUFFIX = re.compile(r"-round(\d+)", re.IGNORECASE)
+REVIEWED_COMMIT = re.compile(r"\*\*Commit revisado:\*\*\s*`?[0-9a-fA-F]{7,40}\b")
+USER_SPEECH = re.compile(r"[\"\u201c][^\"\u201d]{3,}[\"\u201d]")
+CEILING_ROUND = 3
 RULE_COLUMN = "rn/ca"
 NO_RULE = "—"
 
@@ -277,11 +281,59 @@ def read_recommendation(lines, mask, diagnostics):
     return None
 
 
-def check_coherence(recommendation, findings, diagnostics):
+def round_number(path):
+    """Round pelo sufixo do arquivo: sem sufixo e round 1."""
+    match = ROUND_SUFFIX.search(path.name)
+    return int(match.group(1)) if match else 1
+
+
+def accepted_after_ceiling(path, lines, mask, recommendation, blockers, diagnostics):
+    """Bloqueante rebaixado pelo usuario depois do teto de rounds.
+
+    Vale so a partir do round 3, so com 'Aprovado com ressalvas', e so se a
+    secao 'Decisao do usuario' cita cada Bloqueante e traz a fala dele entre
+    aspas. O verificador nao rebaixa: o finding fica com a severidade que ele
+    deu, e a decisao registrada e o que explica a recomendacao.
+    """
+    section, _ = section_of(lines, mask, ("decisão do usuário", "decisao do usuario"))
+    if section is None:
+        return False
+    if round_number(path) < CEILING_ROUND:
+        diagnostics.error(
+            "secao 'Decisão do usuário' no round {}: o usuario rebaixa Bloqueante "
+            "so a partir do round 3 - antes disso, corrigir e revisar "
+            "de novo".format(round_number(path))
+        )
+        return True
+    if recommendation != "Aprovado com ressalvas":
+        return False
+    text = "\n".join(section)
+    missing = [f.id for f in blockers if f.id not in text]
+    if missing:
+        diagnostics.error(
+            "secao 'Decisão do usuário' nao cita {} - cada Bloqueante rebaixado "
+            "precisa da decisao registrada".format(", ".join(missing))
+        )
+        return True
+    if not USER_SPEECH.search(text):
+        diagnostics.error(
+            "secao 'Decisão do usuário' sem a fala do usuario entre aspas - o "
+            "rebaixamento de Bloqueante registra o que ele disse, nao um resumo"
+        )
+        return True
+    return True
+
+
+def check_coherence(path, lines, mask, recommendation, findings, diagnostics):
     if recommendation is None:
         return
 
     blockers = [f for f in findings if getattr(f, "severity", None) == "Bloqueante"]
+
+    if blockers and accepted_after_ceiling(
+        path, lines, mask, recommendation, blockers, diagnostics
+    ):
+        blockers = []
 
     if blockers and recommendation != "Bloqueado":
         diagnostics.error(
@@ -431,8 +483,15 @@ def check_sensor(lines, mask, findings, diagnostics):
 
 
 def check_round(path, lines, mask, diagnostics):
-    if not re.search(r"-round\d+", path.name, re.IGNORECASE):
+    if round_number(path) < 2:
         return
+    if not any(
+        REVIEWED_COMMIT.search(line) for index, line in enumerate(lines) if not mask[index]
+    ):
+        diagnostics.warn(
+            "round {} sem o campo '**Commit revisado:**' no cabecalho - sem ele o "
+            "round seguinte nao sabe de onde parte o delta".format(round_number(path))
+        )
     section, _ = section_of(lines, mask, ("round anterior",))
     if section is None:
         diagnostics.warn(
@@ -459,7 +518,7 @@ def validate(path, diagnostics):
     check_finding_evidence(findings, diagnostics)
 
     recommendation = read_recommendation(lines, mask, diagnostics)
-    check_coherence(recommendation, findings, diagnostics)
+    check_coherence(path, lines, mask, recommendation, findings, diagnostics)
 
     check_coverage(lines, mask, diagnostics)
     check_sensor(lines, mask, findings, diagnostics)

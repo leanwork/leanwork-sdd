@@ -1935,6 +1935,103 @@ def build_cases():
             "aponta para R-01, que nao e Bloqueante",
         )
     )
+    previous_round = swap(
+        "## Conclusão",
+        "## Round anterior\n\n"
+        "Comparação com `REVIEW-T-01-2026-09-21.md`.\n\n"
+        "| Item anterior | Status | Comentário |\n"
+        "|---|---|---|\n"
+        "| R-01 (round 1) — Asserção fraca | ✅ Resolvido | Asserção fortalecida |\n\n"
+        "---\n\n"
+        "## Conclusão",
+    )
+
+    def round_header(number, commit=True):
+        field = "\n> **Commit revisado:** `0dea05f`" if commit else ""
+        return swap("> **Round:** 1", "> **Round:** " + str(number) + field)
+
+    def user_decision(quote=True, ids="R-01"):
+        speech = ' Fala do usuário: "pode aceitar, o rótulo muda na próxima tarefa".' if quote else ""
+        return swap(
+            "## Conclusão",
+            "## Decisão do usuário\n\n"
+            + ids + " aceito como Importante depois do round 3." + speech + "\n\n"
+            "---\n\n"
+            "## Conclusão",
+        )
+
+    blocker_kept_approved = swap("### 🟡 Importantes", "### 🔴 Bloqueantes")
+
+    cases.append(
+        review_case(
+            "review_round2_com_commit_revisado",
+            "—",
+            chain(round_header(2), previous_round),
+            0,
+            "0 error(s), 0 warning(s)",
+            filename="REVIEW-T-01-2026-09-22-round2.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round2_sem_commit_revisado_avisa",
+            "—",
+            chain(round_header(2, commit=False), previous_round),
+            0,
+            "Commit revisado",
+            filename="REVIEW-T-01-2026-09-22-round2.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_rebaixamento_registrado",
+            "—",
+            chain(round_header(3), previous_round, blocker_kept_approved, user_decision()),
+            0,
+            "0 error(s), 0 warning(s)",
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_rebaixamento_sem_registro",
+            "Bloqueante com Aprovado com ressalvas no round 3 sem a decisão do usuário",
+            chain(round_header(3), previous_round, blocker_kept_approved),
+            1,
+            "Bloqueante aberto exige 'Bloqueado'",
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_rebaixamento_sem_fala",
+            "decisão do usuário registrada sem a fala dele",
+            chain(round_header(3), previous_round, blocker_kept_approved, user_decision(quote=False)),
+            1,
+            "fala do usuario",
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round3_rebaixamento_sem_o_finding",
+            "decisão do usuário que não cita o Bloqueante rebaixado",
+            chain(round_header(3), previous_round, blocker_kept_approved, user_decision(ids="R-02")),
+            1,
+            "nao cita R-01",
+            filename="REVIEW-T-01-2026-09-22-round3.md",
+        )
+    )
+    cases.append(
+        review_case(
+            "review_round2_rebaixamento_recusado",
+            "rebaixamento de Bloqueante antes do round 3",
+            chain(round_header(2), previous_round, blocker_kept_approved, user_decision()),
+            1,
+            "so a partir do round 3",
+            filename="REVIEW-T-01-2026-09-22-round2.md",
+        )
+    )
     cases.append(
         review_case(
             "review_sensor_ausente_apenas_avisa",
