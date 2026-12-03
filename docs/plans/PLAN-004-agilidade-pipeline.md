@@ -54,7 +54,11 @@ O plano ataca a convergência: fronteiras declaradas antes de implementar, round
 
 > ⚠️ **Premissa:** a cópia de `tlc-spec-driven` em `C:\Projetos\Github\agent-skills` (atualizada até 2026-12-01) é idêntica à de `compare/tlc-spec-driven/`, a mesma usada no PLAN-003. O que pesa aqui é uma decisão dela que o PLAN-003 não adotou: o commit `b9caf0c` tirou a mutação e passou o verificador a julgar, por leitura, se cada teste falharia com a afirmação falsa; o verificador roda uma vez por feature, e há no máximo dois rounds, depois dos quais o que falta vai ao usuário. Este plano adota a ideia do teto, com três rounds, e mantém o sensor (seção de decisões).
 
-> ⚠️ **Premissa:** o modo contínuo depende de três comportamentos do Claude Code **não conferidos na documentação**: (a) se um sub-agente pode despachar outro; (b) se só a resposta final do sub-agente entra no contexto do orquestrador; (c) se o sub-agente pode pedir decisão ao usuário. T-02 confere e é gate da Fase 2.
+> ✅ **Fato verificado (T-02, 2026-12-03)** em [code.claude.com/docs/en/sub-agents](https://code.claude.com/docs/en/sub-agents), lida por um agente de busca web; o que vem marcado como resumo não foi conferido palavra por palavra:
+> - **(b) O que volta ao orquestrador — confirmado, textual:** "the subagent does that work in its own context and returns only the summary" e "Each subagent runs in its own context window". A transcrição do sub-agente (leituras, comandos, saídas de teste) não entra no contexto principal e não é afetada pela compactação dele. É a premissa que sustenta o modo contínuo.
+> - **(c) Pergunta ao usuário — não pode, textual:** `AskUserQuestion` é removido do sub-agente "even when listed in the `tools` field". Prompts de permissão chegam ao usuário: no primeiro plano, "Permission prompts are passed through to you"; em segundo plano, aparecem na sessão principal com o nome do sub-agente. Logo, decisão de produto volta como `Precisa de decisão` e o orquestrador pergunta, como T-09 já previa.
+> - **(a) Aninhamento — permitido até três níveis (resumo):** o limite muda por `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, e com `1` o aninhamento some. O desenho não depende dele: o orquestrador despacha implementador e verificador, os dois a partir do contexto principal.
+> - **Consequência para T-09 e T-10:** o que o sub-agente devolve entra inteiro no contexto principal. Hoje o verificador devolve os findings completos e o orquestrador escreve o relatório. Para o principal ficar enxuto, o verificador passa a gravar o relatório em `docs/reviews/` e devolver só veredicto, contagem por severidade e caminho; o implementador devolve só o retorno curto. Sub-agente despachado pelo principal começa em segundo plano por padrão (resumo); o execute o despacha em primeiro plano, porque o passo seguinte depende do retorno.
 
 Decisões já tomadas (não reabrir sem passar pelo ponto de validação humana correspondente):
 
@@ -86,7 +90,7 @@ graph TD
     T12 --> T13[T-13 medição no piloto e release]
 ```
 
-A Fase 2 só começa depois do ponto de validação da Fase 1 no piloto. `T-02` é gate de `T-09`: se a premissa (b) for falsa, o modo contínuo é redesenhado.
+A Fase 2 só começa depois do ponto de validação da Fase 1 no piloto. `T-02` é gate de `T-09`: a premissa (b) foi confirmada na documentação (seção 3).
 
 ## 5. Fases *(obrigatória)*
 
@@ -121,7 +125,7 @@ Script novo, `scripts/review_stats.py`, relatório (não gate): lê `docs/review
 
 #### T-02 — Conferir na documentação o comportamento de sub-agentes
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** nenhuma
 - **Portas de mão única:** nenhuma
