@@ -64,9 +64,13 @@ git worktree add <scratch> HEAD
 
 Cada ponto recebe um número, o `arquivo:linha` e a `RN-XX` ou o `CA-XX` que realiza. Código novo que não realiza nenhuma das duas fica fora da enumeração; o litmus da asserção rasa continua a cobri-lo por leitura. A lista é feita **antes** da primeira mutação, para que o resultado de uma mutação não decida quais pontos entram.
 
+**Tarefa sem `RN-XX` nem `CA-XX`.** Tarefa só de ADR, ou de plano sem PRD, pode ter código e testes sem declarar regra nem cenário. Nesse caso a enumeração usa os itens de `Critério de aceite (testável):` da tarefa e as `ADR-XX` de `Decisões base:`, e a coluna RN/CA do registro cita o critério ou a ADR. Sem nenhum dos três, ou sem código executável novo, o sensor não roda, e a seção do relatório registra "sensor sem alvo declarado" e a razão.
+
 **Um mutante por ponto, e a regra de parada.** Cada ponto recebe uma mutação: a implementação errada mais provável daquele ponto. Mutante morto fecha o ponto; não se tenta uma segunda mutação nele. Ponto já coberto por mutante morto do mesmo tipo (a mesma guarda num helper chamado de dois handlers, a mesma constante lida em dois lugares) não é mutado de novo: entra no registro como "coberto por #N". Mutante sobrevivente também fecha o ponto: o finding já está dado, e mais mutações no mesmo lugar só repetiriam a evidência.
 
-**Agrupar por arquivo.** Para conter o custo, as mutações rodam arquivo a arquivo no mesmo scratch: aplicar a mutação de um ponto, rodar o filtro de testes do módulo (não a suíte inteira), restaurar o arquivo no scratch (`git checkout -- <arquivo>` dentro dele) e seguir para o próximo ponto do mesmo arquivo. O scratch é descartado uma vez, no fim (passo 5).
+**Agrupar por arquivo.** Para conter o custo, as mutações rodam arquivo a arquivo no mesmo scratch: aplicar a mutação de um ponto, rodar o filtro de testes do módulo (não a suíte inteira), restaurar o arquivo e seguir para o próximo ponto do mesmo arquivo. O scratch é descartado uma vez, no fim (passo 5).
+
+**Restaurar a partir da cópia intacta, não de `HEAD`.** Antes da primeira mutação, guardar no scratch uma cópia de cada arquivo que vai ser mutado (`<arquivo>.orig`) e restaurar a partir dela entre uma mutação e outra. `git checkout -- <arquivo>` volta o arquivo para a versão de `HEAD`: quando a review é de trabalho não commitado, e o passo 2 copiou para o scratch os arquivos modificados, isso apaga o código da tarefa, e a partir da segunda mutação o sensor mede o código anterior a ela; com arquivo novo, o comando falha. Ele só serve quando o scratch reflete exatamente o commit sob review. No fallback sem git, a cópia intacta é o único jeito de restaurar.
 
 **O round 1 é a única busca ampla.** Todos os sobreviventes do round 1 entram no relatório de uma vez, para que a correção trate todos juntos. Os rounds seguintes não refazem a enumeração: mutam de novo só os pontos que sobreviveram no round anterior, para confirmar que a asserção foi fortalecida, e os pontos de decisão novos que a correção introduziu.
 
@@ -121,7 +125,7 @@ O finding aponta a **asserção fraca**, não a mutação. A correção certa é
 
 | Contexto | Profundidade |
 |---|---|
-| Round 1 — toda tarefa que tenha teste | Todos os pontos de decisão enumerados no passo 3, um mutante por ponto |
+| Round 1 — toda tarefa que tenha teste | Todos os pontos de decisão enumerados no passo 3, um mutante por ponto. Sem `RN`/`CA`, a enumeração parte dos critérios de aceite e das `Decisões base:`; sem nenhum dos três, "sensor sem alvo declarado" |
 | Round 1 de tarefa que toca dinheiro, autenticação/autorização ou integridade de dados | A mesma enumeração, mais a ferramenta de mutation testing da stack quando existir, restrita aos arquivos da tarefa |
 | Rounds seguintes | Só os pontos que sobreviveram no round anterior e os pontos de decisão novos da correção |
 

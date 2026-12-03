@@ -341,12 +341,14 @@ O handler está bem estruturado e a ADR-002 foi respeitada literalmente. O bloqu
 **Busca:** round 1 — todos os pontos de decisão das `RN`/`CA` da tarefa, única busca ampla
 **Risco:** alto (integridade de dados — overselling) — ferramenta da stack: não há no projeto
 **Isolamento:** git worktree
-**Resultado:** 2 pontos enumerados — 1 morto, 1 sobrevivente, 0 cobertos por outro ponto
+**Resultado:** 4 pontos enumerados — 3 mortos, 1 sobrevivente, 0 cobertos por outro ponto
 
 | # | Ponto (arquivo:linha) | RN/CA | Mutação aplicada | Morto? |
 |---|---|---|---|---|
 | 1 | `src/Contoso.Infrastructure/Persistence/Repositories/FlashSaleRepository.cs:27` — lock na leitura da oferta | RN-05, CA-03 | `WITH (UPDLOCK, ROWLOCK)` removido | ❌ Sobreviveu → R-01 |
-| 2 | `src/Contoso.Application/Features/FlashSale/Commands/ComprarOferta/ComprarOfertaHandler.cs:41` — decremento do estoque | RN-05 | Decremento `EstoqueRestante -= 1` removido | ✅ Morto |
+| 2 | `src/Contoso.Application/Features/FlashSale/Commands/ComprarOferta/ComprarOfertaHandler.cs:35` — guarda de oferta esgotada | RN-05, CA-03 | `EstoqueRestante <= 0` trocado por `EstoqueRestante < 0` | ✅ Morto |
+| 3 | `src/Contoso.Application/Features/FlashSale/Commands/ComprarOferta/ComprarOfertaHandler.cs:37` — recusa "Produto esgotado nesta oferta" | CA-03 | Recusa trocada por retorno de sucesso | ✅ Morto |
+| 4 | `src/Contoso.Application/Features/FlashSale/Commands/ComprarOferta/ComprarOfertaHandler.cs:41` — decremento do estoque | RN-05 | Decremento `EstoqueRestante -= 1` removido | ✅ Morto |
 
 ## Cobertura por CA (Valida)
 
