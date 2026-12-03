@@ -736,6 +736,109 @@ def check_review_stats_git(report):
     return []
 
 
+PAYLOAD_REASONING = "RACIOCINIO-DA-IMPLEMENTACAO"
+
+
+def build_payload_project(workspace, plan=None, round_two=False):
+    """Plano rastreavel com PRD, arquitetura e SPEC-UI, num repositorio git com
+    base `main` e a branch `task/PLAN-001-T-01`.
+
+    Na branch: um commit com trailer valido e o raciocinio do autor no corpo
+    (nao pode chegar ao payload), um commit que cita T-01 sem trailer e um
+    commit de outra tarefa. Com `round_two`, um relatorio do round 1 aponta o
+    commit revisado e um commit posterior forma o delta.
+    """
+    traceable_setup(plan or build_traceable_plan())(workspace)
+    git = ["git", "-C", str(workspace), "-c", "user.name=selftest",
+           "-c", "user.email=selftest@example.invalid", "-c", "commit.gpgsign=false"]
+
+    def commit(message):
+        subprocess.run(git + ["add", "."], check=True)
+        subprocess.run(git + ["commit", "-q", "-m", message], check=True)
+
+    subprocess.run(git[:3] + ["init", "-q", "-b", "main"], check=True)
+    commit("Base")
+    subprocess.run(git + ["switch", "-q", "-c", "task/PLAN-001-T-01"], check=True)
+    write(workspace / "src" / "saque.py", "def sacar(saldo, valor):\n    return saldo >= valor\n")
+    commit("Implementa o saque\n\nEscolhi >= porque {}.\n\nRefs: T-01, CA-01".format(
+        PAYLOAD_REASONING))
+    write(workspace / "src" / "extrato.py", "x = 1\n")
+    commit("Ajusta T-01 sem trailer")
+    write(workspace / "src" / "outro.py", "y = 2\n")
+    commit("Outra tarefa\n\nRefs: T-02")
+    if round_two:
+        revised = subprocess.run(git + ["rev-parse", "--short", "HEAD"], check=True,
+                                 stdout=subprocess.PIPE, universal_newlines=True).stdout.strip()
+        write(workspace / "docs" / "reviews" / "REVIEW-PLAN-001-T-01-2026-09-22.md",
+              "# Review: T-01 — Tarefa número 1\n\n> **Round:** 1\n"
+              "> **Commit revisado:** `{}`\n> **Recomendação final:** ⛔ Bloqueado\n\n"
+              "#### R-01 — Fronteira do saldo sem teste\n".format(revised))
+        write(workspace / "src" / "delta.py", "z = 3\n")
+        commit("Corrige R-01\n\nRefs: T-01")
+
+
+def check_payload(report):
+    problems = []
+    dump = json.dumps(report, ensure_ascii=False)
+    if PAYLOAD_REASONING in dump:
+        problems.append("o raciocinio do corpo do commit chegou ao payload")
+    if not report["tarefa"]["texto"].startswith("#### T-01 — Tarefa número 1"):
+        problems.append("tarefa: {!r}".format(report["tarefa"]["texto"][:60]))
+    if "Faz a parte 1 do trabalho." not in report["tarefa"]["texto"] or \
+            "#### T-02" in report["tarefa"]["texto"]:
+        problems.append("tarefa nao veio na integra ou vazou a seguinte")
+    ids = {item["id"]: item for item in report["ids"]}
+    expected_text = {
+        "RN-01": "o saldo nunca fica negativo",
+        "CA-01": "Então o saque é aceito",
+        "ADR-01": "Contexto, decisão e consequências.",
+        "UI-01": "UI-01.vazio",
+    }
+    for identifier, needle in expected_text.items():
+        text = (ids.get(identifier) or {}).get("texto") or ""
+        if needle not in text:
+            problems.append("{} sem o texto da origem: {!r}".format(identifier, text))
+    if (report["branch"], report["base"]) != ("task/PLAN-001-T-01", "main"):
+        problems.append("branch/base: {!r}".format((report["branch"], report["base"])))
+    if "src/saque.py" not in (report["diff_stat"] or ""):
+        problems.append("diff_stat: {!r}".format(report["diff_stat"]))
+    commits = [(c["assunto"], c["exit"]) for c in report["commits"]]
+    if commits != [("Implementa o saque", 0), ("Ajusta T-01 sem trailer", 1)]:
+        problems.append("commits: {!r}".format(commits))
+    if not report["commit_revisado"]:
+        problems.append("commit_revisado vazio")
+    if report["round_anterior"] is not None:
+        problems.append("round 1 com round_anterior: {!r}".format(report["round_anterior"]))
+    return problems
+
+
+def check_payload_round_two(report):
+    previous = report["round_anterior"] or {}
+    problems = []
+    if report["round"] != 2:
+        problems.append("round: {!r}".format(report["round"]))
+    if not previous.get("arquivo", "").endswith("REVIEW-PLAN-001-T-01-2026-09-22.md"):
+        problems.append("arquivo: {!r}".format(previous.get("arquivo")))
+    if "R-01 — Fronteira do saldo sem teste" not in previous.get("conteudo", ""):
+        problems.append("conteudo do relatorio anterior ausente")
+    delta = previous.get("delta_stat") or ""
+    if "src/delta.py" not in delta or "src/saque.py" in delta:
+        problems.append("delta_stat: {!r}".format(delta))
+    return problems
+
+
+def check_payload_implementer(report):
+    problems = []
+    if report["modo"] != "implementador":
+        problems.append("modo: {!r}".format(report["modo"]))
+    for key in ("diff_stat", "commits", "commit_revisado"):
+        if report.get(key):
+            problems.append("{} no payload do implementador: {!r}".format(key, report[key]))
+    if not any(item["id"] == "RN-01" and item["texto"] for item in report["ids"]):
+        problems.append("RN-01 ausente")
+    return problems
+
+
 # --------------------------------------------------------------------------
 # Montagem dos casos
 # --------------------------------------------------------------------------
@@ -2541,6 +2644,136 @@ def build_cases():
             }
         )
 
+    # -- review_payload: payload do verificador e do implementador ---------
+    payload_plan = lambda w: str(w / "docs" / "plans" / "PLAN-001-fixture.md")
+    payload_argv = lambda *extra: (
+        lambda w: ["T-01", "--plan", payload_plan(w), "--root", str(w)] + list(extra)
+    )
+    cases.append(
+        {
+            "name": "review_payload_ids_inexistentes_recusa",
+            "rule": "ID declarado pela tarefa precisa existir na origem",
+            "script": "review_payload.py",
+            "setup": traceable_setup(
+                build_traceable_plan().replace("**Implementa:** RN-01", "**Implementa:** RN-01, RN-02")
+            ),
+            "argv": payload_argv("--implementador"),
+            "env": no_git,
+            "exit": 1,
+            "expect": ["T-01 (linha", "RN-02 nao existe em PRD-001-fixture.md", "1 error(s)"],
+            "reject": ["# Payload do"],
+        }
+    )
+    cases.append(
+        {
+            "name": "review_payload_ids_inexistentes_recusa_json",
+            "rule": "ID declarado pela tarefa precisa existir na origem, tambem com --json",
+            "script": "review_payload.py",
+            "setup": traceable_setup(
+                build_traceable_plan().replace("**Decisões base:** ADR-01", "**Decisões base:** ADR-07")
+            ),
+            "argv": payload_argv("--json"),
+            "env": no_git,
+            "exit": 1,
+            "expect": ['"nivel": "ERROR"', "ADR-07 nao existe"],
+        }
+    )
+    cases.append(
+        {
+            "name": "review_payload_tarefa_inexistente",
+            "rule": "—",
+            "script": "review_payload.py",
+            "setup": traceable_setup(build_traceable_plan()),
+            "argv": lambda w: ["T-09", "--plan", payload_plan(w), "--root", str(w)],
+            "env": no_git,
+            "exit": 2,
+            "expect": "T-09 nao encontrada",
+        }
+    )
+    cases.append(
+        {
+            "name": "review_payload_sem_git_avisa",
+            "rule": "—",
+            "script": "review_payload.py",
+            "setup": traceable_setup(build_traceable_plan()),
+            "argv": payload_argv(),
+            "env": no_git,
+            "exit": 0,
+            "expect": ["WARN sem git", "#### T-01 — Tarefa número 1", "**RN-01:** o saldo nunca fica negativo"],
+        }
+    )
+    if shutil.which("git"):
+        cases.append(
+            {
+                "name": "review_payload_blocos_markdown",
+                "rule": "—",
+                "script": "review_payload.py",
+                "setup": build_payload_project,
+                "argv": payload_argv(),
+                "exit": 0,
+                "expect": [
+                    "## Tarefa",
+                    "#### T-01 — Tarefa número 1",
+                    "**RN-01:** o saldo nunca fica negativo",
+                    "Cenário [CA-01]: saque dentro do saldo",
+                    "### ADR-01: Separar domínio de infraestrutura",
+                    "`UI-01.vazio`",
+                    "**Branch:** `task/PLAN-001-T-01`",
+                    "src/saque.py",
+                    "check_commit: 0 error(s)",
+                    "mensagem sem trailer 'Refs:'",
+                    "o round 1 é a única busca ampla",
+                ],
+            }
+        )
+        cases.append(
+            {
+                "name": "review_payload_json_sem_conversa",
+                "rule": "—",
+                "script": "review_payload.py",
+                "setup": build_payload_project,
+                "argv": payload_argv("--json"),
+                "exit": 0,
+                "expect": '"ids"',
+                "check_json": check_payload,
+            }
+        )
+        cases.append(
+            {
+                "name": "review_payload_round2_delta",
+                "rule": "—",
+                "script": "review_payload.py",
+                "setup": lambda w: build_payload_project(w, round_two=True),
+                "argv": payload_argv("--round", "2", "--json"),
+                "exit": 0,
+                "expect": '"round_anterior"',
+                "check_json": check_payload_round_two,
+            }
+        )
+        cases.append(
+            {
+                "name": "review_payload_round2_sem_relatorio",
+                "rule": "—",
+                "script": "review_payload.py",
+                "setup": build_payload_project,
+                "argv": payload_argv("--round", "2"),
+                "exit": 2,
+                "expect": "nenhum relatorio do round 1",
+            }
+        )
+        cases.append(
+            {
+                "name": "review_payload_implementador",
+                "rule": "—",
+                "script": "review_payload.py",
+                "setup": build_payload_project,
+                "argv": payload_argv("--implementador", "--json"),
+                "exit": 0,
+                "expect": '"implementador"',
+                "check_json": check_payload_implementer,
+            }
+        )
+
     # -- check_commit -----------------------------------------------------
     subject = "Implementa o saque dentro do saldo\n\n"
     cases.append(
@@ -2697,6 +2930,9 @@ def run_case(case, root, verbose):
             "exit {} (esperado {})".format(completed.returncode, case["exit"])
         )
     problems += missing_expected(case["expect"], output)
+    problems += [
+        "saida contem '{}'".format(text) for text in case.get("reject", ()) if text in output
+    ]
     if "check_json" in case and completed.returncode == 0:
         try:
             problems += case["check_json"](json.loads(output))

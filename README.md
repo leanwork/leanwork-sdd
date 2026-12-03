@@ -71,6 +71,7 @@ Python 3.8+, stdlib apenas, contrato uniforme: **exit 0** aprova, **1** reprova 
 | `hook_gate.py` | Hook `PostToolUse` do plugin: escolhe o validador pelo caminho editado |
 | `status.py` | Estado do pipeline, próxima tarefa elegível e `Status` conferido contra os commits `Refs:` (relatório, não gate) |
 | `trace.py` | Matriz de rastreabilidade e lacunas (relatório) |
+| `review_payload.py` | Payload do verificador de `/leanwork-review`: tarefa na íntegra, texto de cada ID declarado, diff, `check_commit.py` por commit e, no round N+1, o relatório anterior e o delta; `--implementador` monta o de quem implementa. Sai com 1 quando um ID declarado não existe na origem |
 | `review_stats.py` | Rounds por tarefa, recomendação do round 1, findings por severidade e eixo e tempo entre implementação e integração, para medir o pipeline num projeto real (relatório) |
 | `selftest.py` | Suíte dos scripts — roda antes de qualquer mudança neles ser commitada |
 
