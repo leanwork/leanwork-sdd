@@ -413,9 +413,11 @@ def is_quick_track(lines, mask):
 RECOMMENDATION_VOCAB = ("Aprovado", "Aprovado com ressalvas", "Bloqueado")
 RECOMMENDATION_LINE = re.compile(r"\*\*Recomendação final:\*\*\s*(?P<value>.*?)\s*$")
 REVIEW_NAME = re.compile(
-    r"^REVIEW-(?P<task>T-\d{2,})-(?P<date>\d{4}-\d{2}-\d{2})(?:-round(?P<round>\d+))?\.md$",
+    r"^REVIEW-(?:(?P<plan>PLAN-\d+)-)?(?P<task>T-\d{2,})-(?P<date>\d{4}-\d{2}-\d{2})"
+    r"(?:-round(?P<round>\d+))?\.md$",
     re.IGNORECASE,
 )
+PLAN_KEY = re.compile(r"^(PLAN-\d+)", re.IGNORECASE)
 
 
 def find_recommendation(lines, mask):
@@ -430,9 +432,24 @@ def find_recommendation(lines, mask):
 
 
 def parse_review_name(path):
-    """Le `REVIEW-T-XX-AAAA-MM-DD[-roundN].md`. Devolve (tarefa, data, round)
-    ou None quando o nome foge da convencao. Sem sufixo, o round e 1."""
+    """Le `REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD[-roundN].md` ou o formato anterior,
+    sem o plano. Devolve (tarefa, data, round, plano) ou None quando o nome foge
+    da convencao. Sem sufixo, o round e 1; sem plano no nome, o plano e None."""
     match = REVIEW_NAME.match(Path(path).name)
     if not match:
         return None
-    return match.group("task").upper(), match.group("date"), int(match.group("round") or 1)
+    plan = match.group("plan").upper() if match.group("plan") else None
+    return (match.group("task").upper(), match.group("date"),
+            int(match.group("round") or 1), plan)
+
+
+def plan_key(path):
+    """`PLAN-002` de `docs/plans/PLAN-002-nome.md`, ou None."""
+    match = PLAN_KEY.match(Path(path).name)
+    return match.group(1).upper() if match else None
+
+
+def review_for(reviews, plan, task_id):
+    """Ultimo relatorio da tarefa: o que traz o plano no nome, e na falta dele o
+    do formato antigo, que vale para a `T-XX` de qualquer plano."""
+    return reviews.get((plan, task_id)) or reviews.get((None, task_id))

@@ -342,6 +342,48 @@ def check_trace_clean(report):
     return problems
 
 
+def build_review_plan_project(workspace):
+    """Dois planos com `T-01` e `T-02` concluidas. `T-01` tem um relatorio por
+    plano, com o plano no nome: aprovado no PLAN-001, bloqueado no PLAN-002.
+    `T-02` tem um relatorio no formato antigo, que vale para os dois planos."""
+    for number in ("001", "002"):
+        plan = build_plan(task_count=2)
+        for task in (1, 2):
+            plan = plan.replace(
+                "#### T-0{0} — Tarefa número {0}\n\n- **Status:** Pendente".format(task),
+                "#### T-0{0} — Tarefa número {0}\n\n- **Status:** Concluído".format(task),
+            )
+        write(workspace / "docs" / "plans" / "PLAN-{}-fixture.md".format(number), plan)
+    reviews = workspace / "docs" / "reviews"
+    write(reviews / "REVIEW-PLAN-001-T-01-2026-09-20.md", REVIEW.replace("⚠️ Aprovado com ressalvas", "✅ Aprovado"))
+    write(reviews / "REVIEW-PLAN-002-T-01-2026-09-21.md", REVIEW.replace("⚠️ Aprovado com ressalvas", "⛔ Bloqueado"))
+    write(reviews / "REVIEW-T-02-2026-09-21.md", REVIEW)
+
+
+def check_status_review_plan(report):
+    one, two = report["planos"]
+    problems = []
+    if report["reviews_fora_da_convencao"]:
+        problems.append("fora da convencao: {!r}".format(report["reviews_fora_da_convencao"]))
+    if one["reviews_bloqueados_abertos"] or one["concluidas_sem_review"]:
+        problems.append("PLAN-001: {!r} / {!r}".format(one["reviews_bloqueados_abertos"], one["concluidas_sem_review"]))
+    expected = [{"id": "T-01", "review": "REVIEW-PLAN-002-T-01-2026-09-21.md", "status": "Concluído"}]
+    if two["reviews_bloqueados_abertos"] != expected or two["concluidas_sem_review"]:
+        problems.append("PLAN-002: {!r} / {!r}".format(two["reviews_bloqueados_abertos"], two["concluidas_sem_review"]))
+    return problems
+
+
+def check_trace_review_plan(report):
+    gaps = report["lacunas"]
+    expected = ["002:T-01 (REVIEW-PLAN-002-T-01-2026-09-21.md, tarefa marcada Concluído)"]
+    problems = []
+    if gaps.get("review_bloqueado_aberto") != expected:
+        problems.append("review_bloqueado_aberto: {!r}".format(gaps.get("review_bloqueado_aberto")))
+    if gaps.get("concluida_sem_review"):
+        problems.append("concluida_sem_review: {!r}".format(gaps.get("concluida_sem_review")))
+    return problems
+
+
 def build_trace_git_project(workspace):
     build_trace_project(workspace, with_gaps=False)
     git = ["git", "-C", str(workspace), "-c", "user.name=selftest",
@@ -855,7 +897,7 @@ EXAMPLE_TARGETS = {
     "2": "docs/prds/PRD-001-ofertas-relampago.md",
     "3": "docs/prototype/SPEC-UI-001-ofertas-relampago.md",
     "4": "docs/plans/PLAN-001-ofertas-relampago.md",
-    "5": "docs/reviews/REVIEW-T-03-2026-06-15.md",
+    "5": "docs/reviews/REVIEW-PLAN-001-T-03-2026-06-15.md",
 }
 MATRIX_START = "<!-- trace:start -->"
 MATRIX_END = "<!-- trace:end -->"
@@ -2038,6 +2080,32 @@ def build_cases():
             "env": no_git,
             "exit": 0,
             "expect": "    RN01 --> CA01",
+        }
+    )
+    cases.append(
+        {
+            "name": "status_review_com_plano_no_nome",
+            "rule": "—",
+            "script": "status.py",
+            "setup": build_review_plan_project,
+            "argv": lambda w: ["--root", str(w), "--json"],
+            "env": no_git,
+            "exit": 0,
+            "expect": '"reviews_bloqueados_abertos"',
+            "check_json": check_status_review_plan,
+        }
+    )
+    cases.append(
+        {
+            "name": "trace_review_com_plano_no_nome",
+            "rule": "—",
+            "script": "trace.py",
+            "setup": build_review_plan_project,
+            "argv": lambda w: ["--root", str(w), "--json"],
+            "env": no_git,
+            "exit": 0,
+            "expect": '"lacunas"',
+            "check_json": check_trace_review_plan,
         }
     )
     cases.append(

@@ -235,7 +235,7 @@ Caminho feliz ponta a ponta: listagem, checkout, handler MediatR de compra, decr
 #### T-03 — Respeitar o estoque em compras concorrentes
 
 - **Status:** Bloqueado
-- **Bloqueio:** R-01 (REVIEW-T-03-2026-06-15) — o teste de CA-03 não exercita concorrência
+- **Bloqueio:** R-01 (REVIEW-PLAN-001-T-03-2026-06-15) — o teste de CA-03 não exercita concorrência
 - **Complexidade:** Alta
 - **Depende de:** T-02
 - **Implementa:** RN-05
@@ -353,7 +353,7 @@ O handler está bem estruturado e a ADR-002 foi respeitada literalmente. O bloqu
 
 ## Notas ao processo (não-findings)
 
-- **Plano precisa de atualização:** T-03 volta a `Status: Bloqueado`, com `Bloqueio: R-01 (REVIEW-T-03-2026-06-15)`. O round 2 vira `REVIEW-T-03-2026-06-17-round2.md`, com numeração de `R-XX` reiniciada e referência cruzada na seção "Round anterior".
+- **Plano precisa de atualização:** T-03 volta a `Status: Bloqueado`, com `Bloqueio: R-01 (REVIEW-PLAN-001-T-03-2026-06-15)`. O round 2 vira `REVIEW-PLAN-001-T-03-2026-06-17-round2.md`, com numeração de `R-XX` reiniciada e referência cruzada na seção "Round anterior".
 ````
 
 ---
@@ -367,14 +367,14 @@ Saída do `trace.py` com os cinco fragmentos acima gravados nas pastas de `templ
 |---|---|---|---|---|---|
 | CA-01 | RN-01, RN-05 | ADR-002 | UI-01, UI-02 | T-02 | — |
 | CA-02 | RN-03 | — | UI-02 | T-04 | — |
-| CA-03 | RN-05 | ADR-002 | UI-02 | T-03 | REVIEW-T-03-2026-06-15.md (Bloqueado) |
+| CA-03 | RN-05 | ADR-002 | UI-02 | T-03 | REVIEW-PLAN-001-T-03-2026-06-15.md (Bloqueado) |
 
 ## Lacunas
 
 - **RN sem cenário:** RN-07
 - **Tarefa sem Implementa nem Valida (legítimo se estrutural):** T-01
 - **Concluído sem review:** T-01, T-02
-- **Review bloqueado sem round seguinte:** T-03 (REVIEW-T-03-2026-06-15.md)
+- **Review bloqueado sem round seguinte:** T-03 (REVIEW-PLAN-001-T-03-2026-06-15.md)
 
 > Aviso: sem git no projeto: coluna de commits omitida
 <!-- trace:end -->

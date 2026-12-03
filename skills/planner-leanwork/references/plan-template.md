@@ -87,7 +87,7 @@ Adaptar conforme a natureza da feature. Mudança pequena e reversível tem a tri
 #### T-01 — [Título curto e imperativo da tarefa]
 
 - **Status:** Pendente
-- **Bloqueio:** [motivo — só quando `Status: Bloqueado`; se vier de review, citar `R-XX (REVIEW-T-XX-data)`. Omitir nos demais status]
+- **Bloqueio:** [motivo — só quando `Status: Bloqueado`; se vier de review, citar `R-XX (REVIEW-PLAN-XXX-T-XX-data)`. Omitir nos demais status]
 - **Complexidade:** [Baixa / Média / Alta]
 - **Depende de:** [nenhuma | T-XX, T-YY]
 - **Implementa:** [RN-XX, RN-YY] *(regras de negócio do PRD que esta tarefa concretiza — vazio se for tarefa puramente estrutural)*

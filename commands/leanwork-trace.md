@@ -39,7 +39,7 @@ O script não julga o que pede leitura de conteúdo. Com SPEC-UI, verificar à p
 - **Tela sem respaldo no PRD** — `UI-XX` que não mapeia para `RN-XX` nem `CA-XX`: escopo extra ou lacuna do PRD
 - **Lacunas abertas da SPEC-UI** — itens da seção 8 do documento sem decisão registrada
 
-`R-XX` é sempre citado com o nome do relatório (`R-01 (REVIEW-T-04-2026-06-15)`): a numeração recomeça a cada arquivo.
+`R-XX` é sempre citado com o nome do relatório (`R-01 (REVIEW-PLAN-001-T-04-2026-06-15)`): a numeração recomeça a cada arquivo.
 
 ## Passo 3 — Salvar (opcional)
 

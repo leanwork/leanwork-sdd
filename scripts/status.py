@@ -16,9 +16,9 @@ Como `T-XX` recomeca a cada plano, so conta o commit que tambem muda o arquivo d
 plano em analise. Sem git, ou plano sem historico, o campo `reconciliacao` diz
 por que nao reconciliou.
 
-Limite conhecido: o nome do relatorio (`REVIEW-T-XX-...`) nao diz de qual plano
-ele e. Com mais de um plano no projeto, o review de `T-04` vale para toda `T-04`
-- o mesmo limite que a leitura manual tinha.
+Relatorio de review: `REVIEW-PLAN-XXX-T-XX-...` vale so para a tarefa daquele
+plano. No formato anterior, sem o plano no nome (`REVIEW-T-XX-...`), o review de
+`T-04` vale para toda `T-04` - o limite que a leitura manual tinha.
 
 Uso:
     python scripts/status.py [--root DIR] [--json]
@@ -44,6 +44,8 @@ from _common import (
     is_quick_track,
     load_document,
     parse_review_name,
+    plan_key,
+    review_for,
     parse_tasks,
     read_lines,
     unwrap_envelope,
@@ -83,7 +85,9 @@ def collect_artifacts(root):
 
 
 def collect_reviews(root):
-    """Ultimo relatorio de cada tarefa, por round e depois por data."""
+    """Ultimo relatorio de cada tarefa, por round e depois por data.
+
+    A chave e (plano, tarefa); o plano e None no formato sem plano no nome."""
     latest = {}
     unnamed = []
     for path in files(root, "docs/reviews", "REVIEW-*.md"):
@@ -91,7 +95,7 @@ def collect_reviews(root):
         if parsed is None:
             unnamed.append(path.name)
             continue
-        task_id, date, round_number = parsed
+        task_id, date, round_number, plan = parsed
         lines = unwrap_envelope(read_lines(path))
         recommendation, _ = find_recommendation(lines, fence_mask(lines))
         entry = {
@@ -100,9 +104,10 @@ def collect_reviews(root):
             "round": round_number,
             "recomendacao": recommendation,
         }
-        current = latest.get(task_id)
+        key = (plan, task_id)
+        current = latest.get(key)
         if current is None or (round_number, date) > (current["round"], current["data"]):
-            latest[task_id] = entry
+            latest[key] = entry
     return latest, unnamed
 
 
@@ -198,7 +203,7 @@ def summarize_plan(path, reviews, history=None):
         else:
             invalid.append({"id": task.id, "status": value})
 
-        review = reviews.get(task.id)
+        review = review_for(reviews, plan_key(path), task.id)
         if value == "Em andamento":
             in_progress.append(task.id)
         elif value == "Bloqueado":
@@ -325,7 +330,7 @@ def render_markdown(report):
     if report["reviews_fora_da_convencao"]:
         out += [
             "",
-            "Reviews com nome fora da convenção `REVIEW-T-XX-AAAA-MM-DD[-roundN].md`: "
+            "Reviews com nome fora da convenção `REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD[-roundN].md`: "
             + ", ".join(report["reviews_fora_da_convencao"]),
         ]
     return "\n".join(out) + "\n"

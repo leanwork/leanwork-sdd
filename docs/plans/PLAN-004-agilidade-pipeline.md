@@ -412,7 +412,7 @@ Rodar `review_stats.py` no piloto sobre as tarefas executadas com o fluxo novo e
 
 #### T-14 — Convenção `REVIEW-PLAN-XXX-T-XX` nos scripts
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-01
 - **Portas de mão única:** nenhuma

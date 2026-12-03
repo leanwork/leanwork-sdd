@@ -42,7 +42,9 @@ from _common import (
     is_quick_track,
     load_document,
     parse_tasks,
+    plan_key,
     read_lines,
+    review_for,
     unwrap_envelope,
 )
 from check_commit import extract_refs
@@ -192,6 +194,7 @@ def build(root, prd_arg=None):
             defined_ca.update(scenarios("\n".join(lines)))
         for task in parse_tasks(lines, mask):
             label = task.id if len(plans) == 1 else "{}:{}".format(plan.stem.split("-")[1], task.id)
+            task.plan = plan_key(plan)
             tasks.append((label, task))
 
     reviews, _ = collect_reviews(root)
@@ -214,8 +217,9 @@ def build(root, prd_arg=None):
             "adr": sorted(adrs),
             "t": [label for label, _ in validating],
             "r": [
-                "{} ({})".format(reviews[t.id]["arquivo"], reviews[t.id]["recomendacao"])
-                for _, t in validating if t.id in reviews
+                "{} ({})".format(found["arquivo"], found["recomendacao"])
+                for found in (review_for(reviews, t.plan, t.id) for _, t in validating)
+                if found
             ],
         }
         if has_ui:
@@ -250,7 +254,7 @@ def build(root, prd_arg=None):
 
     for label, task in tasks:
         status = (task.field("Status") or "").strip()
-        review = reviews.get(task.id)
+        review = review_for(reviews, task.plan, task.id)
         if status not in STATUS_VOCAB:
             gap("status_fora_do_vocabulario", "{} ('{}')".format(label, status))
         if status == "Bloqueado" and not task.block_reason():

@@ -36,9 +36,9 @@ O namespace de um ID é o documento onde ele nasce. Para cinco dos seis tipos is
 
 **UI-XX**: numeração sequencial global ao documento SPEC-UI. **Estados usam sufixo com ponto** (`UI-02.erro`, `UI-02.vazio`, `UI-02.carregando`), permitindo que o plano declare `Telas: UI-02 (default, erro)` e que o review verifique estado a estado. Tela removida mantém o ID marcado como removido — não reciclar.
 
-**R-XX**: numeração sequencial por relatório (cada `REVIEW-T-XX-*.md` começa do R-01). **Não** numeração global ao projeto. Round subsequente de review da mesma tarefa começa novo relatório com nova numeração; comparar com round anterior pela referência cruzada explícita na seção "Round anterior" do relatório, não pelos IDs.
+**R-XX**: numeração sequencial por relatório (cada `REVIEW-PLAN-XXX-T-XX-*.md` começa do R-01). **Não** numeração global ao projeto. Round subsequente de review da mesma tarefa começa novo relatório com nova numeração; comparar com round anterior pela referência cruzada explícita na seção "Round anterior" do relatório, não pelos IDs.
 
-**Fora do relatório de origem, citar sempre qualificado**: `R-01 (REVIEW-T-04-2026-06-15)`. Vale para o plano, para a matriz de rastreabilidade e para a conversa — "resolvi o R-01" não identifica nada. Qualificar pela tarefa não basta: `R-01 de T-04` continua ambíguo assim que a T-04 tem dois rounds. Quando vários findings do mesmo relatório aparecem juntos, uma qualificação para o grupo resolve: `R-01, R-03 (REVIEW-T-04-2026-06-15)`.
+**Fora do relatório de origem, citar sempre qualificado**: `R-01 (REVIEW-PLAN-001-T-04-2026-06-15)`. Vale para o plano, para a matriz de rastreabilidade e para a conversa — "resolvi o R-01" não identifica nada. Qualificar pela tarefa não basta: `R-01 de T-04` continua ambíguo assim que a T-04 tem dois rounds. Quando vários findings do mesmo relatório aparecem juntos, uma qualificação para o grupo resolve: `R-01, R-03 (REVIEW-PLAN-001-T-04-2026-06-15)`.
 
 ## Vocabulário de status da tarefa
 

@@ -158,8 +158,8 @@ Em todos os casos a sugestão é convite: se o usuário ignorar, o pipeline segu
   → validate_ids.py; carrega RN-03, CA-01, CA-03, ADR-002, UI-02 (default, esgotado)
   → teste na costura, implementação, suíte verde; T-04: Status Concluído
   → commit "Refs: T-04, CA-01, CA-03" na branch (check_commit.py)
-  → sub-agente lê git diff main...task/PLAN-001-T-04 → REVIEW-T-04-2026-06-15.md (R-01..R-03, 1 Bloqueante)
-  → T-04 volta para Status: Bloqueado, com Bloqueio: R-01 (REVIEW-T-04-2026-06-15); branch não integrada
+  → sub-agente lê git diff main...task/PLAN-001-T-04 → REVIEW-PLAN-001-T-04-2026-06-15.md (R-01..R-03, 1 Bloqueante)
+  → T-04 volta para Status: Bloqueado, com Bloqueio: R-01 (REVIEW-PLAN-001-T-04-2026-06-15); branch não integrada
 
 (correção commitada em task/PLAN-001-T-04)
 /leanwork-review T-04

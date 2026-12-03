@@ -205,7 +205,7 @@ Use o template em `references/review-template.md`. O relatório:
 - Findings agrupados por severidade, cada um com ID `R-XX`, eixo, evidência, sugestão
 - Anexo: matriz de cobertura por RN/CA da tarefa
 
-Salvar como `docs/reviews/REVIEW-{T-XX}-{data-iso}.md` (perguntar caminho se a convenção for outra).
+Salvar como `docs/reviews/REVIEW-{PLAN-XXX}-{T-XX}-{data-iso}.md` (perguntar caminho se a convenção for outra).
 
 **Recomendação final:**
 - `Bloqueado` se houver pelo menos 1 finding `Bloqueante`
@@ -218,8 +218,8 @@ Salvar como `docs/reviews/REVIEW-{T-XX}-{data-iso}.md` (perguntar caminho se a c
 
 - Numeração sequencial dentro do relatório, **recomeçando em `R-01` a cada relatório** — inclusive nos rounds seguintes da mesma tarefa
 - Largura mínima de 2 dígitos
-- Em segundo round, criar novo relatório (`REVIEW-T-04-2026-07-02-round2.md`) — não editar o anterior. O `R-02` do round 2 é finding novo, sem relação com o `R-02` do round 1: a continuidade entre rounds vive na seção "Round anterior", nunca na numeração
-- Ao citar um finding fora do relatório — no plano, na matriz, na conversa —, qualificar com o arquivo: `R-01 (REVIEW-T-04-2026-06-15)`
+- Em segundo round, criar novo relatório (`REVIEW-PLAN-001-T-04-2026-07-02-round2.md`) — não editar o anterior. O `R-02` do round 2 é finding novo, sem relação com o `R-02` do round 1: a continuidade entre rounds vive na seção "Round anterior", nunca na numeração
+- Ao citar um finding fora do relatório — no plano, na matriz, na conversa —, qualificar com o arquivo: `R-01 (REVIEW-PLAN-001-T-04-2026-06-15)`
 
 ## O que não incluir
 

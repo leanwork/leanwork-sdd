@@ -22,9 +22,9 @@ projeto-x/
 │   │   ├── PLAN-001-flash-sales.md
 │   │   └── PLAN-002-checkout-pix.md
 │   ├── reviews/
-│   │   ├── REVIEW-T-04-2026-06-15.md
-│   │   ├── REVIEW-T-04-2026-06-17-round2.md
-│   │   └── REVIEW-T-05-2026-06-16.md
+│   │   ├── REVIEW-PLAN-001-T-04-2026-06-15.md
+│   │   ├── REVIEW-PLAN-001-T-04-2026-06-17-round2.md
+│   │   └── REVIEW-PLAN-001-T-05-2026-06-16.md
 │   └── traceability/                     # gerado pelo /leanwork-trace
 │       └── MATRIX-001-flash-sales.md
 ├── src/
@@ -68,8 +68,9 @@ projeto-x/
 
 ### Reviews
 
-- **Um relatório por tarefa revisada**. Nome: `REVIEW-T-XX-AAAA-MM-DD.md`.
-- Round adicional (re-review após correções) usa sufixo: `REVIEW-T-XX-AAAA-MM-DD-round2.md`.
+- **Um relatório por tarefa revisada**. Nome: `REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD.md`.
+- Round adicional (re-review após correções) usa sufixo: `REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD-round2.md`.
+- O plano vai no nome porque `T-XX` recomeça a cada plano: sem ele, `status.py` e `trace.py` não sabem de qual `T-04` é o relatório. O formato anterior, `REVIEW-T-XX-...`, continua lido e vale para a `T-XX` de qualquer plano.
 - Reviews são versionáveis — não são reescritos, são novos arquivos por round.
 - A pasta `docs/reviews/` pode ficar pesada ao longo do tempo. Considerar arquivar reviews aprovados de tarefas concluídas há mais de N semanas em `docs/reviews/archive/` para manter foco nos ativos.
 - Em projetos com PR review nativo (GitHub, GitLab, Azure DevOps), o relatório do `reviewer-leanwork` pode ser colado como comentário no PR em vez de versionado. Decidir uma política por projeto.
