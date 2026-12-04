@@ -105,7 +105,6 @@ NOT_COVERED = ("❌", "⚠")
 SURVIVOR_ROW = re.compile(r"^\s*\|.*Sobreviveu", re.IGNORECASE)
 REFERENCED_FINDING = re.compile(r"R-\d{2,}")
 TABLE_ROW = re.compile(r"^\s*\|")
-SEPARATOR_ROW = re.compile(r"^\s*\|?\s*:?-{3,}")
 MATRIX_KEYWORDS = ("matriz de cobertura",)
 NO_ASSERTION = ("", "—", "-", "–")
 STRUCTURAL_ID = re.compile(r"^(?:ADR|UI)-\d{2,}")
@@ -446,7 +445,7 @@ def check_matrix(lines, mask, diagnostics):
     columns = None
     for position, line in enumerate(section):
         number = offset + position + 1
-        if not TABLE_ROW.match(line) or SEPARATOR_ROW.match(line.strip().lstrip("|")):
+        if not TABLE_ROW.match(line):
             continue
         cells = table_cells(line)
         if columns is None:
@@ -455,22 +454,27 @@ def check_matrix(lines, mask, diagnostics):
                 (i for i, cell in enumerate(normalized) if cell.startswith(prefix)), None)
             columns = {"evidence": find("evid"), "assertion": find("asser"),
                        "status": find("status")}
-            if columns["assertion"] is None:
+            missing = [label for key, label in (("evidence", "Evidência"),
+                                                 ("assertion", "Asserção"))
+                       if columns[key] is None]
+            if missing:
                 diagnostics.error(
-                    "Matriz de cobertura (linha {}): sem a coluna 'Asserção' - "
+                    "Matriz de cobertura (linha {}): sem a coluna {} - "
                     "arquivo:linha diz onde olhar, a assercao diz o que foi "
-                    "verificado".format(number)
+                    "verificado".format(number, " e ".join("'{}'".format(m) for m in missing))
                 )
                 return
             continue
         identifier = strip_decoration(cells[0]) if cells else ""
-        status = cells[columns["status"]] if columns["status"] is not None and             columns["status"] < len(cells) else line
+        # Sem coluna de status, ou linha mais curta que o cabecalho, a marca e
+        # procurada na linha inteira.
+        index = columns["status"]
+        status = cells[index] if index is not None and index < len(cells) else line
         if not any(mark in status for mark in COVERED):
             continue
         if any(mark in status for mark in NOT_COVERED):
             continue
-        evidence = cells[columns["evidence"]] if columns["evidence"] is not None and             columns["evidence"] < len(cells) else ""
-        if not has_file_line(evidence):
+        if not has_file_line(cell(cells, columns["evidence"])):
             diagnostics.error(
                 "{} (Matriz de cobertura, linha {}): marcado como coberto sem citacao "
                 "arquivo:linha - nome de teste nao e evidencia".format(identifier, number)
@@ -478,13 +482,18 @@ def check_matrix(lines, mask, diagnostics):
             continue
         if STRUCTURAL_ID.match(identifier):
             continue
-        assertion = cells[columns["assertion"]] if columns["assertion"] < len(cells) else ""
-        if strip_decoration(assertion) in NO_ASSERTION:
+        if strip_decoration(cell(cells, columns["assertion"])) in NO_ASSERTION:
             diagnostics.error(
                 "{} (Matriz de cobertura, linha {}): marcado como coberto sem a "
                 "assercao reproduzida - arquivo:linha diz onde olhar, a assercao diz "
                 "o que foi verificado".format(identifier, number)
             )
+
+
+def cell(cells, index):
+    """Celula `index` da linha; vazia quando a coluna nao existe ou a linha e
+    mais curta que o cabecalho."""
+    return cells[index] if index is not None and index < len(cells) else ""
 
 
 def table_cells(line):

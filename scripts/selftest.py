@@ -2935,6 +2935,44 @@ def build_cases():
         ["Matriz de cobertura (linha", "sem a coluna 'Asserção'"],
     ))
     cases.append(lean_case(
+        "review_enxuto_status_renomeado_sem_assercao",
+        "matriz sem coluna Status: a marca vem da linha inteira",
+        lambda text: text.replace(
+            "| ID | Evidência (arquivo:linha) | Asserção | Status |",
+            "| ID | Evidência (arquivo:linha) | Asserção | Coberto |",
+        ).replace(ca_row, "| CA-01 | `tests/test_modulo1.py:12` |  | ✅ |"),
+        1,
+        ["CA-01 (Matriz de cobertura, linha", "sem a assercao reproduzida", "1 error(s)"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_linha_curta",
+        "linha mais curta que o cabeçalho fica sem asserção",
+        swap(ca_row, "| CA-01 | `tests/test_modulo1.py:12` ✅ |"),
+        1,
+        ["CA-01 (Matriz de cobertura, linha", "sem a assercao reproduzida", "1 error(s)"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_sem_coluna_evidencia",
+        "matriz de cobertura sem a coluna Evidência",
+        swap("| ID | Evidência (arquivo:linha) | Asserção | Status |",
+             "| ID | Onde | Asserção | Status |"),
+        1,
+        ["Matriz de cobertura (linha", "sem a coluna 'Evidência'", "1 error(s)"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_arquivo_linha_fora_da_coluna",
+        "arquivo:linha só na coluna da asserção não conta como evidência",
+        swap(ca_row, "| CA-01 | teste do saque | `tests/test_modulo1.py:12` "
+                     "`assert resposta.status == 200` | ✅ |"),
+        1,
+        ["CA-01 (Matriz de cobertura, linha", "sem citacao arquivo:linha", "1 error(s)"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_ui_sem_assercao_aceito", "—",
+        swap(ca_row, ca_row + "\n| UI-01 | `src/tela.tsx:20` | — | ✅ |"),
+        0, "0 error(s)",
+    ))
+    cases.append(lean_case(
         "review_enxuto_parcial_sem_assercao_aceito", "—",
         swap(ca_row, "| CA-01 | `tests/test_modulo1.py:12` | — | ✅ Dado e Quando, ⚠️ falta o Então |"),
         0, "0 error(s)",

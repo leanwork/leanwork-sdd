@@ -307,23 +307,14 @@ O review fecha o ciclo: lê o código contra a tarefa, a tarefa contra o PRD, e 
 > **Reviewer:** Claude (skill `reviewer-leanwork`, sub-agente de contexto limpo)
 > **Data:** 2026-06-15
 > **Round:** 1
+> **Commit revisado:** `a3f9c21`
 > **Recomendação final:** ⛔ Bloqueado
 
-## Sumário executivo
+## Veredicto
 
-O handler está bem estruturado e a ADR-002 foi respeitada literalmente. O bloqueio é de cobertura: o teste que carrega o nome de `CA-03` não reproduz concorrência, então o cenário que justifica a decisão arquitetural inteira segue sem prova.
+O handler está bem estruturado e a ADR-002 foi respeitada literalmente. O bloqueio é de cobertura: o teste que carrega o nome de `CA-03` não reproduz concorrência, então o cenário que justifica a decisão arquitetural inteira segue sem prova. **Findings:** 1 Bloqueante, 0 Importante, 0 Sugestão.
 
-**Cobertura da tarefa:**
-
-| Item | Esperado | Entregue | Status |
-|------|----------|----------|--------|
-| Regras implementadas (RN) | RN-05 | RN-05 — `ComprarOfertaHandler.cs:41` | ✅ |
-| Cenários validados (CA) | CA-03 | teste existe pelo nome, não pelo comportamento | ⛔ Ver R-01 |
-| Decisões base (ADR) | ADR-002 | `UPDLOCK, ROWLOCK` em `FlashSaleRepository.cs:27` | ✅ |
-| Telas e estados (UI) | UI-02 (esgotado) | `checkout.tsx:63` | ✅ |
-| Testes prometidos | 1 (stress) | 1, sem concorrência | ⛔ Ver R-01 |
-
-## Findings detalhados
+## Findings
 
 ### 🔴 Bloqueantes
 
@@ -350,14 +341,26 @@ O handler está bem estruturado e a ADR-002 foi respeitada literalmente. O bloqu
 | 3 | `src/Contoso.Application/Features/FlashSale/Commands/ComprarOferta/ComprarOfertaHandler.cs:37` — recusa "Produto esgotado nesta oferta" | CA-03 | Recusa trocada por retorno de sucesso | ✅ Morto |
 | 4 | `src/Contoso.Application/Features/FlashSale/Commands/ComprarOferta/ComprarOfertaHandler.cs:41` — decremento do estoque | RN-05 | Decremento `EstoqueRestante -= 1` removido | ✅ Morto |
 
-## Cobertura por CA (Valida)
+## Matriz de cobertura
 
-### CA-03 — Estoque da oferta esgota durante compras concorrentes
+| ID | Evidência (arquivo:linha) | Asserção | Status |
+|---|---|---|---|
+| RN-05 | `src/Contoso.Application/Features/FlashSale/Commands/ComprarOferta/ComprarOfertaHandler.cs:41` | `Assert.Equal(0, oferta.EstoqueRestante)` | ✅ |
+| CA-03 | `tests/Contoso.Application.Tests/FlashSale/ComprarOfertaHandlerTests.cs:88` — existe pelo nome, não pelo comportamento | — | ⛔ R-01 |
 
-- **Teste correspondente:** `ComprarOfertaHandlerTests.cs:88` — existe pelo nome, não pelo comportamento
-- **Status:** ⛔ Não coberto — ver R-01
+## Cobertura por UI
 
-## Notas ao processo (não-findings)
+| Tela.estado | Implementado | Evidência |
+|---|---|---|
+| `UI-02.esgotado` | ✅ | `checkout.tsx:63` |
+
+## Decisões arquiteturais
+
+| ADR | Implementação (arquivo:linha) | Conformidade |
+|---|---|---|
+| ADR-002 — lock pessimista | `src/Contoso.Infrastructure/Persistence/Repositories/FlashSaleRepository.cs:27` | ✅ usa `WITH (UPDLOCK, ROWLOCK)` |
+
+## Notas ao processo
 
 - **Plano precisa de atualização:** T-03 volta a `Status: Bloqueado`, com `Bloqueio: R-01 (REVIEW-PLAN-001-T-03-2026-06-15)`. O round 2 vira `REVIEW-PLAN-001-T-03-2026-06-17-round2.md`, com numeração de `R-XX` reiniciada e referência cruzada na seção "Round anterior".
 ````
