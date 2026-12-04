@@ -263,10 +263,11 @@ Hoje o orquestrador copia à mão a tarefa, o texto de cada ID declarado, o diff
 
 #### T-08 — Relatório proporcional aos findings
 
-- **Status:** Concluído
+- **Status:** Bloqueado
 - **Complexidade:** Média
 - **Depende de:** T-06, T-07
 - **Portas de mão única:** nenhuma
+- **Bloqueio:** R-01 (REVIEW-PLAN-004-T-08-2026-12-03)
 
 **Descrição:**
 O piloto tem relatórios de 200 a 300 linhas, inclusive em round 2 aprovado sem finding. O template passa a: cabeçalho, veredicto, findings, uma matriz de cobertura (`CA-XX → arquivo:linha + asserção`), sensor (pontos enumerados e resultado), exemplos próprios e, quando houver, UI, ADR e round anterior. Saem a tabela de cobertura do sumário, as seções separadas por RN e por CA, o preâmbulo de stack e de padrões aplicados e a conclusão. `references/stack-detection.md` sai. Os rounds 2 e 3 têm template próprio, curto: findings anteriores, delta, sensor do delta, veredicto.
