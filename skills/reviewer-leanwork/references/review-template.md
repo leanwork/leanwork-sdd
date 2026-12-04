@@ -1,85 +1,31 @@
 # Template — Relatório de Review
 
-Template completo a ser preenchido pelo `reviewer-leanwork`. Manter ordem das seções. Salvar como `docs/reviews/REVIEW-{PLAN-XXX}-{T-XX}-{data-iso}.md`.
+Dois templates: o do **round 1** e o dos **rounds seguintes** (2 e 3), mais curto. O relatório é proporcional aos findings: seção sem conteúdo sai, e não há preâmbulo de stack nem conclusão. Salvar como `docs/reviews/REVIEW-{PLAN-XXX}-{T-XX}-{data-iso}.md`, e o round seguinte com o sufixo `-round{N}`.
 
-As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste arquivo — não fazem parte do documento gerado. As cercas de três crases dentro dele fazem.
+As cercas de quatro crases que delimitam cada bloco abaixo são o envelope deste arquivo, não fazem parte do documento gerado. As cercas de três crases dentro dele fazem.
 
----
+## Round 1
 
 ````markdown
 # Review: T-XX — [Título da tarefa, idêntico ao do plano]
 
 > **Plano de referência:** [path do plano, ex.: `docs/plans/PLAN-001-flash-sales.md`]
 > **PRD de referência:** [path do PRD, ex.: `docs/prds/PRD-001-flash-sales.md`]
-> **Arquitetura de referência:** [path, se existente]
-> **Reviewer:** Claude (skill `reviewer-leanwork` v1.0)
+> **Reviewer:** Claude (skill `reviewer-leanwork`)
 > **Data:** [AAAA-MM-DD]
-> **Round:** [1 / 2 / 3]
+> **Round:** 1
 > **Commit revisado:** [hash curto do último commit da branch que esta review leu — é de onde o round seguinte parte o delta]
 > **Recomendação final:** [✅ Aprovado / ⚠️ Aprovado com ressalvas / ⛔ Bloqueado]
 
----
+## Veredicto
 
-## Sumário executivo
+[Uma a três frases: o que bloqueia, ou por que aprova.] **Findings:** X Bloqueante, Y Importante, Z Sugestão.
 
-[1 parágrafo: o que foi entregue, o que está bem, o que precisa ser endereçado antes do merge.]
+## Findings
 
-**Findings por severidade:**
-
-| Severidade | Quantidade |
-|------------|------------|
-| Bloqueante | X |
-| Importante | Y |
-| Sugestão   | Z |
-| **Total**  | **N** |
-
-**Cobertura da tarefa:**
-
-| Item | Esperado | Entregue | Status |
-|------|----------|----------|--------|
-| Regras implementadas (RN) | RN-XX, RN-YY | RN-XX, RN-YY | ✅ |
-| Cenários validados (CA) | CA-XX, CA-YY, CA-ZZ | CA-XX, CA-YY | ⚠️ CA-ZZ sem teste |
-| Decisões base (ADR) | ADR-XX | ADR-XX respeitada | ✅ |
-| Critérios de aceite da tarefa | 3 | 2 atendidos, 1 parcial | ⚠️ |
-| Telas e estados (UI) | UI-02 (default, limite, esgotado) | default, limite | ⚠️ falta `.esgotado` |
-| Testes prometidos | 4 | 3 | ⚠️ falta CA_ZZ_* |
-
----
-
-## Contexto da implementação
-
-### Stack detectada
-
-- [Backend: ...]
-- [Banco: ...]
-- [Frontend: ...]
-- **Fonte:** [proposta arquitetural / CLAUDE.md / inspeção de repositório / informação do usuário]
-
-### Padrões específicos aplicados (lidos do projeto)
-
-- [padrão 1, ex.: "MediatR para comandos" (CLAUDE.md)]
-- [padrão 2, ex.: "BusinessException para erros de negócio" (CLAUDE.md)]
-- [padrão 3, ex.: "Naming `XxxCommand`/`XxxHandler`" (CLAUDE.md)]
-
-*Se o projeto não tem padrões declarados em CLAUDE.md, indicar:*
-
-> ⚠️ Padrões específicos da stack não estão documentados em `CLAUDE.md`. Foi aplicado apenas o piso de segurança (PII em log, segredo hardcoded). Recomenda-se documentar convenções do time para futuros reviews.
-
-### Escopo do diff
-
-- **Arquivos modificados:** N
-- **Linhas adicionadas/removidas:** +AAA / -RRR
-- **Commits:** N
-
----
-
-## Findings detalhados
-
-Os itens abaixo são numerados sequencialmente como `R-XX`. Cada um traz: eixo, severidade, evidência (arquivo:linha), sugestão.
+Numerados `R-XX` a partir de `R-01`. Severidade sem finding sai do relatório.
 
 ### 🔴 Bloqueantes
-
-Precisam ser resolvidos antes do merge.
 
 #### R-01 — [Título curto descrevendo o problema]
 
@@ -87,77 +33,34 @@ Precisam ser resolvidos antes do merge.
 - **Referência cruzada:** [RN-XX, CA-XX, ADR-XX, UI-XX se aplicável]
 - **Evidência:** `src/Projeto/Foo/FooHandler.cs:45-52`
 - **Descrição:** [O que está errado, com fragmento de código se ajudar]
+- **Por quê é Bloqueante:** [viola RN-XX / não passa teste / risco real em produção]
+- **Sugestão de correção:** [Direção concreta e defensável]
 
-  ```csharp
-  // Exemplo do código problemático
-  ```
-
-- **Por quê é Bloqueante:** [Justificativa: viola RN-XX / não passa teste / introduz risco real em produção]
-- **Sugestão de correção:** [Direção concreta — não é a única solução possível, mas é uma defensável]
+### 🟡 Importantes
 
 #### R-02 — [...]
 
 [Mesma estrutura]
 
-### 🟡 Importantes
-
-Devem ser endereçados nesta tarefa ou explicitamente adiados.
+### 🟢 Sugestões
 
 #### R-03 — [...]
 
-[Mesma estrutura]
-
-### 🟢 Sugestões
-
-Melhorias opcionais, ficam a critério do autor.
-
-#### R-04 — [...]
-
 [Mesma estrutura, geralmente mais curta]
 
----
+## Matriz de cobertura
 
-## Cobertura por RN (Implementa)
+| ID | Evidência (arquivo:linha) | Asserção | Status |
+|---|---|---|---|
+| RN-05 | `src/Projeto/Foo/FooHandler.cs:60` | `Assert.Equal(9, estoque.Quantidade)` | ✅ |
+| CA-04 | `tests/FooHandlerTests.cs:112` | `Assert.Equal(9, estoque.Quantidade)` | ✅ |
+| CA-06 | não encontrado — `grep -ri "CA-06\|cupom.*expirado" tests/` sem resultado | — | ❌ R-01 |
 
-Verificação detalhada das regras de negócio que a tarefa prometeu concretizar.
-
-### RN-05 — [Texto da regra, copiado do PRD]
-
-- **Como foi implementada:** [Resumo objetivo de onde no código vive a regra]
-- **Evidência:** `src/Projeto/Foo/FooHandler.cs:60-75`
-- **Asserção:** `Assert.Equal(9, estoque.Quantidade)` — *(a expressão que prova a regra, reproduzida do teste)*
-- **Status:** ✅ Implementada corretamente
-
-### RN-07 — [Texto da regra]
-
-- **Como foi implementada:** [Não foi! ou Implementação divergente]
-- **Busca realizada:** `grep -r "RN-07\|LimiteCredito" tests/` — nenhum resultado
-- **Status:** ❌ Ver R-01
-
----
-
-## Cobertura por CA (Valida)
-
-Verificação dos cenários Gherkin que a tarefa prometeu validar.
-
-### CA-04 — [Nome do cenário, copiado do PRD]
-
-- **Teste:** `tests/FooHandlerTests.cs:112`
-- **Asserção:** `Assert.Equal(9, estoque.Quantidade)`
-- **Cobre o cenário Gherkin completo?** Sim — Dado (estoque=10) / Quando (compra de 1) / Então (estoque=9) mapeados
-- **Status:** ✅
-
-### CA-06 — [Nome do cenário]
-
-- **Teste:** Não encontrado
-- **Busca realizada:** `grep -ri "CA-06\|cupom.*expirado\|AplicarCupom" tests/` — nenhum resultado
-- **Status:** ❌ Ver R-02
-
----
+*Uma linha por `RN-XX` de `Implementa:` e por `CA-XX` de `Valida:`; em tarefa sem nenhum dos dois, uma linha por item de `Critério de aceite (testável):`. Linha com ✅ cita `arquivo:linha` e reproduz a asserção do teste: nome de teste declara intenção, não comportamento verificado. Linha não coberta (❌, ou ⚠️ quando parcial) aponta o `R-XX`.*
 
 ## Sensor de discriminação
 
-**Busca:** [round 1 — todos os pontos de decisão das `RN`/`CA` da tarefa, única busca ampla | round 2+ — sobreviventes do round anterior e pontos de decisão novos do delta desde o commit revisado]
+**Busca:** round 1 — todos os pontos de decisão das `RN`/`CA` da tarefa, única busca ampla
 **Risco:** [padrão | alto (dinheiro / auth / integridade de dados) — ferramenta da stack: nome ou "não há"]
 **Isolamento:** [git worktree | cópia em diretório temporário]
 **Resultado:** [N pontos enumerados — M mortos, S sobreviventes, C cobertos por outro ponto]
@@ -172,8 +75,6 @@ Verificação dos cenários Gherkin que a tarefa prometeu validar.
 
 *Quando o sensor não rodou (sem suíte executável, suíte vermelha, repositório em rebase, ambiente sem execução de código), manter a seção e escrever a razão no lugar da tabela. Ausência declarada é informação; seção omitida é silêncio que passa por aprovação.*
 
----
-
 ## Exemplos próprios *(omitir em tarefa sem `RN-XX` em `Implementa:`)*
 
 **Isolamento:** [o mesmo do sensor | não rodou — motivo]
@@ -183,77 +84,79 @@ Verificação dos cenários Gherkin que a tarefa prometeu validar.
 | 1 | RN-05 | Saque de exatamente o saldo (fronteira do `>=`) | ✅ Regra se manteve |
 | 2 | RN-07 | Lista de itens vazia | ❌ Quebrou → R-02 |
 
-*Até duas `RN-XX` por tarefa. O exemplo é descartável e nunca vai para o repositório. Regra que quebra gera o `R-XX` com o exemplo como evidência. Seção omitida em relatório anterior à 2.3.0 não é erro.*
+*Até duas `RN-XX` por tarefa. O exemplo é descartável e nunca vai para o repositório.*
 
----
+## Cobertura por UI *(omitir quando a tarefa não tem `Telas:`)*
 
-## Cobertura por UI (Telas) *(omitir quando o projeto não tem SPEC-UI)*
+| Tela.estado | Implementado | Evidência |
+|---|---|---|
+| `UI-02.default` | ✅ | `src/Web/Checkout.tsx:20-60` |
+| `UI-02.esgotado` | ❌ | Ver R-02 |
 
-Verificação dos estados de tela que a tarefa prometeu implementar.
+## Decisões arquiteturais *(omitir quando a tarefa não tem `Decisões base:`)*
 
-### UI-02 — [Nome da tela, copiado da SPEC-UI]
+| ADR | Implementação (arquivo:linha) | Conformidade |
+|---|---|---|
+| ADR-02 — lock pessimista | `src/Infra/EstoqueRepository.cs:40` | ✅ usa `WITH (UPDLOCK, ROWLOCK)` |
 
-| Estado | Especificado | Implementado | Evidência |
-|---|---|---|---|
-| `.default` | Sim | ✅ | `src/Web/Checkout.tsx:20-60` |
-| `.limiteExcedido` | Sim | ✅ | `src/Web/Checkout.tsx:62-78` |
-| `.esgotado` | Sim | ❌ | Ver R-02 |
+## Notas ao processo *(omitir quando não houver)*
 
-*Repetir para cada tela listada em `Telas:` da tarefa.*
+- [Plano precisa de atualização, PRD ambíguo, ADR ausente, padrão emergente que não está no `CLAUDE.md` (sugerir `/leanwork-sdd:context-leanwork raiz`) ou `CLAUDE.md` desatualizado (sugerir `/leanwork-sdd:context-leanwork auditar`). Uma linha por nota.]
+````
 
----
+## Rounds seguintes (2 e 3)
 
-## Verificação da Decisão Arquitetural
+O round seguinte confere os findings do anterior e o delta desde o `**Commit revisado:**` dele. Não repete a matriz inteira nem a busca ampla.
 
-### ADR-002 — [Título da decisão]
+````markdown
+# Review: T-XX — [Título da tarefa, idêntico ao do plano]
 
-- **Decisão original:** [Resumo do que o ADR determinou]
-- **Implementação:** [Como o código materializou — citar arquivo:linha]
-- **Conformidade:** ✅ A implementação usa `WITH (UPDLOCK, ROWLOCK)` conforme determinado
+> **Plano de referência:** [path do plano]
+> **Data:** [AAAA-MM-DD]
+> **Round:** [2 / 3]
+> **Commit revisado:** [hash curto do último commit da branch que esta review leu]
+> **Recomendação final:** [✅ Aprovado / ⚠️ Aprovado com ressalvas / ⛔ Bloqueado]
 
-*Repetir para cada ADR listado em `Decisões base:` da tarefa.*
+## Veredicto
 
----
+[Uma a três frases.] **Findings:** X Bloqueante, Y Importante, Z Sugestão.
 
-## Notas ao processo (não-findings)
+## Round anterior
 
-Pontos que não viraram R-XX mas merecem registro para evoluir o pipeline.
-
-- **Plano precisa de atualização:** [se aplicável — ex.: T-04 cobriu mais do que listado, sugerir extrair tarefa nova]
-- **PRD ambíguo:** [se aplicável — ex.: RN-08 permitiu interpretação dupla]
-- **ADR ausente:** [se aplicável — implementação tomou decisão arquitetural não documentada]
-- **Padrão emergente:** [se aplicável — o time estabeleceu um padrão que ainda não está no `CLAUDE.md`. Descrever o padrão observado e sugerir `/leanwork-sdd:context-leanwork raiz` para documentá-lo]
-- **Contexto do agente desatualizado:** [se aplicável — ex.: `CLAUDE.md` declara stack ou convenção que o código já não segue. Sugerir `/leanwork-sdd:context-leanwork auditar`]
-
----
-
-## Round anterior (se Round 2+)
-
-Comparação com `[REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD.md]` — quais itens foram resolvidos, quais persistem. A numeração recomeçou neste relatório: os `R-XX` da coluna abaixo são do round anterior e não têm relação com os de mesmo número deste round.
+Comparação com `[REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD.md]` (commit revisado `[hash]`). A numeração recomeçou neste relatório: os `R-XX` da coluna abaixo são do round anterior.
 
 | Item anterior | Status | Comentário |
 |---------------|--------|------------|
-| R-01 (round 1) — Faltava teste CA-06 | ✅ Resolvido | Teste criado em `CA_06_*` |
-| R-02 (round 1) — PII em log | ⚠️ Persiste | Ver R-02 deste round |
-| R-03 (round 1) — Magic number | ✅ Resolvido | Constante extraída |
+| R-01 (round anterior) — Faltava teste CA-06 | ✅ Resolvido | `tests/CupomTests.cs:30` |
+| R-02 (round anterior) — PII em log | ⚠️ Persiste | Ver R-01 deste round |
 
----
+## Delta
+
+`git diff --stat [commit revisado anterior]..task/PLAN-XXX-T-XX`: [N arquivos, +A / -R]. [Uma frase sobre o que o delta muda.]
+
+## Findings
+
+[Findings novos ou persistentes, na mesma estrutura do round 1, numerados a partir de `R-01`. Sem finding: "Nenhum."]
+
+## Matriz de cobertura do delta *(omitir quando o delta não muda teste nem código de `RN`/`CA`)*
+
+| ID | Evidência (arquivo:linha) | Asserção | Status |
+|---|---|---|---|
+| CA-06 | `tests/CupomTests.cs:30` | `Assert.Equal(StatusCupom.Expirado, resultado.Status)` | ✅ |
+
+## Sensor do delta
+
+**Busca:** round [N] — sobreviventes do round anterior e pontos de decisão novos do delta
+**Isolamento:** [git worktree | cópia em diretório temporário]
+**Resultado:** [N pontos — M mortos, S sobreviventes]
+
+| # | Ponto (arquivo:linha) | RN/CA | Mutação aplicada | Morto? |
+|---|---|---|---|---|
+| 3 | `src/handler.ext:15` — notificação obrigatória | CA-06 | Chamada a `notificar()` removida | ✅ Morto |
 
 ## Decisão do usuário *(só no round 3 ou depois, quando o usuário aceita um `Bloqueante`)*
 
-R-02 aceito como `Importante` depois do round 3. Motivo: [o que o usuário disse para aceitar]. Fala do usuário: "[a fala dele, entre aspas, como foi dita]".
+R-01 aceito como `Importante` depois do round 3. Motivo: [o que o usuário disse para aceitar]. Fala do usuário: "[a fala dele, entre aspas, como foi dita]".
 
-*O finding continua `Bloqueante` no corpo, com a severidade que o verificador deu; esta seção é o que explica a recomendação `Aprovado com ressalvas`. Cada `Bloqueante` aceito é citado aqui, com a fala do usuário entre aspas. Antes do round 3, a seção não existe: `Bloqueante` se corrige e se revisa de novo.*
-
----
-
-## Conclusão
-
-[1-2 parágrafos de fechamento. Reconhecer o que está bem e ser claro sobre o que falta.]
-
-**Próximos passos sugeridos:**
-
-- [Item 1, ex.: "Endereçar R-01 e R-02 antes do merge"]
-- [Item 2, ex.: "Considerar R-04 e R-05 nesta tarefa ou abrir tarefa nova de melhoria"]
-- [Item 3, ex.: "Atualizar CLAUDE.md com padrão emergente identificado em Notas ao processo"]
+*O finding continua `Bloqueante` no corpo, com a severidade que o verificador deu; esta seção é o que explica a recomendação `Aprovado com ressalvas`. Antes do round 3, a seção não existe: `Bloqueante` se corrige e se revisa de novo.*
 ````

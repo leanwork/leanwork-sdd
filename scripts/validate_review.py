@@ -8,10 +8,16 @@ findings, e cobertura marcada com visto sem evidencia.
 Estrutura de referencia:
 `skills/reviewer-leanwork/references/review-template.md`.
 
-Evidence-or-zero: em `Cobertura por RN`, `Cobertura por CA` e `Verificação da
-Decisão Arquitetural`, uma entrada marcada como coberta precisa citar
-`arquivo:linha`. Nome de metodo de teste sozinho descreve intencao, nao
-comportamento verificado - e nao conta como evidencia.
+Evidence-or-zero: uma entrada marcada como coberta precisa citar
+`arquivo:linha` e, em RN e CA, reproduzir a assercao. Nome de metodo de teste
+sozinho descreve intencao, nao comportamento verificado - e nao conta como
+evidencia. Vale nos dois formatos de relatorio:
+
+  - enxuto (PLAN-004, T-08): uma tabela `## Matriz de cobertura` (ou
+    `## Matriz de cobertura do delta`, no round seguinte), com as colunas ID,
+    Evidencia, Assercao e Status
+  - 2.3.0: secoes `Cobertura por RN`, `Cobertura por CA` e `Verificação da
+    Decisão Arquitetural`, uma entrada por heading
 
 Excecao de ausencia objetiva
 ----------------------------
@@ -99,6 +105,9 @@ NOT_COVERED = ("❌", "⚠")
 SURVIVOR_ROW = re.compile(r"^\s*\|.*Sobreviveu", re.IGNORECASE)
 REFERENCED_FINDING = re.compile(r"R-\d{2,}")
 TABLE_ROW = re.compile(r"^\s*\|")
+MATRIX_KEYWORDS = ("matriz de cobertura",)
+NO_ASSERTION = ("", "—", "-", "–")
+STRUCTURAL_ID = re.compile(r"^(?:ADR|UI)-\d{2,}")
 ROUND_SUFFIX = re.compile(r"-round(\d+)", re.IGNORECASE)
 REVIEWED_COMMIT = re.compile(r"\*\*Commit revisado:\*\*\s*`?[0-9a-fA-F]{7,40}\b")
 USER_SPEECH = re.compile(r"[\"\u201c][^\"\u201d]{3,}[\"\u201d]")
@@ -422,6 +431,71 @@ def check_coverage(lines, mask, diagnostics):
                 )
 
 
+def check_matrix(lines, mask, diagnostics):
+    """Formato enxuto: a matriz de cobertura e uma tabela, uma linha por ID.
+
+    Linha marcada com visto (sem marca de parcial ou ausente) precisa de
+    `arquivo:linha` na coluna de evidencia e, salvo ADR e UI, da assercao
+    reproduzida na coluna propria. Travessao na coluna de assercao conta como
+    vazio: e assim que uma linha sem prova se disfarca de preenchida.
+    """
+    section, offset = section_of(lines, mask, MATRIX_KEYWORDS)
+    if section is None:
+        return
+    columns = None
+    for position, line in enumerate(section):
+        number = offset + position + 1
+        if not TABLE_ROW.match(line):
+            continue
+        cells = table_cells(line)
+        if columns is None:
+            normalized = [strip_decoration(cell).lower() for cell in cells]
+            find = lambda prefix: next(
+                (i for i, cell in enumerate(normalized) if cell.startswith(prefix)), None)
+            columns = {"evidence": find("evid"), "assertion": find("asser"),
+                       "status": find("status")}
+            missing = [label for key, label in (("evidence", "Evidência"),
+                                                 ("assertion", "Asserção"))
+                       if columns[key] is None]
+            if missing:
+                diagnostics.error(
+                    "Matriz de cobertura (linha {}): sem a coluna {} - "
+                    "arquivo:linha diz onde olhar, a assercao diz o que foi "
+                    "verificado".format(number, " e ".join("'{}'".format(m) for m in missing))
+                )
+                return
+            continue
+        identifier = strip_decoration(cells[0]) if cells else ""
+        # Sem coluna de status, ou linha mais curta que o cabecalho, a marca e
+        # procurada na linha inteira.
+        index = columns["status"]
+        status = cells[index] if index is not None and index < len(cells) else line
+        if not any(mark in status for mark in COVERED):
+            continue
+        if any(mark in status for mark in NOT_COVERED):
+            continue
+        if not has_file_line(cell(cells, columns["evidence"])):
+            diagnostics.error(
+                "{} (Matriz de cobertura, linha {}): marcado como coberto sem citacao "
+                "arquivo:linha - nome de teste nao e evidencia".format(identifier, number)
+            )
+            continue
+        if STRUCTURAL_ID.match(identifier):
+            continue
+        if strip_decoration(cell(cells, columns["assertion"])) in NO_ASSERTION:
+            diagnostics.error(
+                "{} (Matriz de cobertura, linha {}): marcado como coberto sem a "
+                "assercao reproduzida - arquivo:linha diz onde olhar, a assercao diz "
+                "o que foi verificado".format(identifier, number)
+            )
+
+
+def cell(cells, index):
+    """Celula `index` da linha; vazia quando a coluna nao existe ou a linha e
+    mais curta que o cabecalho."""
+    return cells[index] if index is not None and index < len(cells) else ""
+
+
 def table_cells(line):
     """Celulas de uma linha de tabela markdown, sem as bordas."""
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
@@ -435,7 +509,9 @@ def check_sensor(lines, mask, findings, diagnostics):
     Secao ausente e WARN, nao ERROR: ha projeto legitimo sem suite executavel, e
     o gate nao inventa bloqueio onde nao ha o que medir.
     """
-    section, offset = section_of(lines, mask, ("sensor de discriminação", "sensor de discriminacao"))
+    section, offset = section_of(
+        lines, mask, ("sensor de discriminação", "sensor de discriminacao", "sensor do delta")
+    )
     if section is None:
         diagnostics.warn(
             "secao 'Sensor de discriminação' ausente - sem ela nao da para saber se "
@@ -533,6 +609,7 @@ def validate(path, diagnostics):
     check_coherence(path, lines, mask, recommendation, findings, diagnostics)
 
     check_coverage(lines, mask, diagnostics)
+    check_matrix(lines, mask, diagnostics)
     check_sensor(lines, mask, findings, diagnostics)
     check_round(path, lines, mask, diagnostics)
     check_placeholders(lines, mask, diagnostics)

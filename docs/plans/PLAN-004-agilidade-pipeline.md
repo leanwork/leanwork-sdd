@@ -263,7 +263,7 @@ Hoje o orquestrador copia à mão a tarefa, o texto de cada ID declarado, o diff
 
 #### T-08 — Relatório proporcional aos findings
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-06, T-07
 - **Portas de mão única:** nenhuma

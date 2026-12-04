@@ -85,14 +85,14 @@ Do PRD, extrair o texto completo dos `RN-XX` e `CA-XX` listados. Do `proposta-ar
 
 ## Fase 2 — Descobrir a stack do projeto
 
-A skill é stack-agnóstica. A stack vem do projeto, não da skill. Aplicar a cascata descrita em `references/stack-detection.md`:
+A skill é stack-agnóstica. A stack vem do projeto, não da skill. Em `/leanwork-review` ela chega no payload (`--stack`); sem ela, descobrir nesta ordem:
 
-1. **Proposta arquitetural** (preferência) — seção 6 (Visão arquitetural / Containers) lista tecnologias
+1. **Proposta arquitetural** (preferência) — seção 4 (Restrições) e seção 6.2 (Containers) listam tecnologias
 2. **CLAUDE.md do projeto** — frequentemente declara stack e padrões
 3. **Inspeção do repositório** — `*.csproj`, `package.json`, `pom.xml`, `Cargo.toml`, `pyproject.toml`, `go.mod`, etc.
 4. **Pergunta ao usuário** — última opção: "Qual a stack principal deste projeto? (linguagem, framework principal, banco)"
 
-Documentar a stack descoberta no preâmbulo do relatório, citando a fonte (ex.: "Stack inferida da proposta arquitetural seção 6.2: .NET 8 + EF Core 8 + SQL Server 2022 + React 18").
+A stack orienta os critérios da review; o relatório não tem preâmbulo de stack. Quando ela não pôde ser descoberta e isso afeta um finding, dizer no próprio finding.
 
 **Padrões específicos do projeto** vêm do `CLAUDE.md` (ou da proposta arquitetural). A skill não traz padrões pré-definidos — lê do projeto e aplica.
 
@@ -198,12 +198,13 @@ Aplicável somente a tarefas com o campo `Telas:` preenchido. Pular inteiramente
 
 ## Fase 5 — Geração do relatório
 
-Use o template em `references/review-template.md`. O relatório:
+Use o template em `references/review-template.md`: o do round 1 ou, a partir do round 2, o dos rounds seguintes. O relatório é proporcional aos findings — seção sem conteúdo sai:
 
-- Cabeçalho identificando T-XX, PRD/Plano de referência, stack detectada, autor da review (Claude), data
-- Sumário executivo: total de findings por severidade, recomendação final (Aprovado / Aprovado com ressalvas / Bloqueado)
+- Cabeçalho com T-XX, plano e PRD de referência, data, round, commit revisado e recomendação final
+- Veredicto em uma a três frases, com a contagem por severidade
 - Findings agrupados por severidade, cada um com ID `R-XX`, eixo, evidência, sugestão
-- Anexo: matriz de cobertura por RN/CA da tarefa
+- Uma matriz de cobertura (`ID → arquivo:linha + asserção`), o sensor e, quando houver, exemplos próprios, UI, ADR e notas ao processo
+- No round seguinte: round anterior, delta, findings, matriz do delta e sensor do delta
 
 Salvar como `docs/reviews/REVIEW-{PLAN-XXX}-{T-XX}-{data-iso}.md` (perguntar caminho se a convenção for outra).
 
@@ -239,7 +240,6 @@ Salvar como `docs/reviews/REVIEW-{PLAN-XXX}-{T-XX}-{data-iso}.md` (perguntar cam
 
 - `references/review-template.md` — template completo do relatório de review
 - `references/review-checklist.md` — perguntas-guia detalhadas por eixo
-- `references/stack-detection.md` — cascata de descoberta da stack com exemplos
 - `${CLAUDE_PLUGIN_ROOT}/stacks/dotnet/pipeline-example.md` — exemplo end-to-end (calibrado em .NET) da mesma demanda nas cinco fases; consultar para ver como um `R-XX` entra na matriz de rastreabilidade e devolve a tarefa para `Bloqueado`
 
 ## Padrões de comportamento

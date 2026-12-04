@@ -39,14 +39,14 @@ Se algum não existir, **registre como lacuna no relatório** e continue com rev
 
 ### Passo 3 — Descobrir a stack
 
-Use a cascata em `references/stack-detection.md` da skill `reviewer-leanwork`:
+Nesta ordem:
 
 1. Proposta arquitetural (seção 6.2 Containers + Restrições)
 2. CLAUDE.md do projeto
 3. Inspeção do repositório (`*.csproj`, `package.json`, etc.)
 4. Pergunta ao usuário
 
-Documente a stack descoberta e a fonte no preâmbulo do relatório.
+A stack e a fonte vão ao verificador em `--stack` (Passo 4). O relatório não tem preâmbulo de stack.
 
 ### Passo 4 — Despachar o verificador num contexto limpo
 
@@ -148,7 +148,7 @@ Se o PR entrega mais de uma tarefa (ex.: T-04, T-05, T-06 num único commit), ge
 Se já existe `REVIEW-{PLAN-XXX}-{T-XX}-*.md` para a mesma tarefa:
 
 1. Determinar o round: contar os relatórios existentes da tarefa. O novo é o round N+1 (sem sufixo = round 1, `-round2`, `-round3`, ...)
-2. Ler o **relatório mais recente** e preencher a seção "Round anterior" do template, item a item: cada `R-XX` do round anterior marcado como resolvido, persistente ou não verificável
+2. Usar o template dos rounds seguintes de `review-template.md` (round anterior, delta, findings, matriz do delta, sensor do delta). Ler o **relatório mais recente** e preencher a seção "Round anterior", item a item: cada `R-XX` do round anterior marcado como resolvido, persistente ou não verificável
 3. Revisar o **delta**, não a tarefa de novo: o diff desde o `**Commit revisado:**` do relatório anterior. O round seguinte confere os findings do anterior e o código que a correção mudou; não há nova busca ampla, nem no sensor (só os sobreviventes do round anterior e os pontos de decisão novos do delta), nem nos eixos. Relatório anterior sem o campo (formato antigo): usar o commit do relatório anterior no `git log` e avisar no chat que o delta foi deduzido
 4. Preencher o `**Commit revisado:**` do relatório novo com o último commit da branch que o verificador leu (`git log -1 --format=%h task/PLAN-XXX-T-XX`, no momento do despacho). O `validate_review.py` dá `WARN` em round 2+ sem ele
 5. Salvar como `REVIEW-{PLAN-XXX}-{T-XX}-{data-iso}-round{N+1}.md`. Não editar o relatório anterior — o histórico de qualidade da tarefa é a sequência deles

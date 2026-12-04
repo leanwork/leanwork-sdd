@@ -603,6 +603,116 @@ Endereçar R-01 antes do merge.
 """
 
 
+REVIEW_LEAN = """# Review: T-01 — Tarefa número 1
+
+> **Plano de referência:** docs/plans/PLAN-001-fixture.md
+> **PRD de referência:** docs/prds/PRD-001-fixture.md
+> **Reviewer:** Claude (skill `reviewer-leanwork`)
+> **Data:** 2026-09-22
+> **Round:** 1
+> **Commit revisado:** `0dea05f`
+> **Recomendação final:** ⚠️ Aprovado com ressalvas
+
+## Veredicto
+
+A tarefa entrega o escopo; um nome de variável não diz o que guarda. **Findings:** 0 Bloqueante, 1 Importante, 0 Sugestão.
+
+## Findings
+
+### 🟡 Importantes
+
+#### R-01 — Nome de variável não descreve o que guarda
+
+- **Eixo:** 5. Qualidade do código
+- **Evidência:** `src/modulo1.py:42`
+- **Descrição:** a variável `x` guarda o saldo disponível.
+- **Sugestão de correção:** renomear para `saldoDisponivel`.
+
+## Matriz de cobertura
+
+| ID | Evidência (arquivo:linha) | Asserção | Status |
+|---|---|---|---|
+| RN-01 | `src/modulo1.py:30` | `assert saldo - valor >= 0` | ✅ |
+| CA-01 | `tests/test_modulo1.py:12` | `assert resposta.status == 200` | ✅ |
+| ADR-01 | `src/modulo1.py:1` | — | ✅ |
+| CA-02 | não encontrado — `grep -ri "CA-02" tests/` sem resultado | — | ❌ |
+| CA-03 | — | — | ➖ fora do escopo desta tarefa |
+
+## Sensor de discriminação
+
+**Busca:** round 1 — todos os pontos de decisão das `RN`/`CA` da tarefa
+**Isolamento:** git worktree
+**Resultado:** 2 pontos enumerados — 2 mortos
+
+| # | Ponto (arquivo:linha) | RN/CA | Mutação aplicada | Morto? |
+|---|---|---|---|---|
+| 1 | `src/modulo1.py:42` — condição de saldo | RN-01 | `saldo > 0` invertida para `saldo >= 0` | ✅ Morto |
+| 2 | `src/modulo1.py:30` — retorno do saque | CA-01 | retorno trocado de 200 para 204 | ✅ Morto |
+"""
+
+REVIEW_LEAN_ROUND2 = """# Review: T-01 — Tarefa número 1
+
+> **Plano de referência:** docs/plans/PLAN-001-fixture.md
+> **Data:** 2026-09-23
+> **Round:** 2
+> **Commit revisado:** `1a2b3c4`
+> **Recomendação final:** ✅ Aprovado
+
+## Veredicto
+
+O round 1 pedia renomear a variável; a correção resolve e o delta não traz finding novo. **Findings:** 0 Bloqueante, 0 Importante, 0 Sugestão.
+
+## Round anterior
+
+Comparação com `REVIEW-PLAN-001-T-01-2026-09-22.md` (commit revisado `0dea05f`).
+
+| Item anterior | Status | Comentário |
+|---------------|--------|------------|
+| R-01 (round anterior) — Nome de variável | ✅ Resolvido | `src/modulo1.py:42` usa `saldoDisponivel` |
+
+## Delta
+
+`git diff --stat 0dea05f..task/PLAN-001-T-01`: 2 arquivos, +4 / -2.
+
+## Findings
+
+Nenhum.
+
+## Matriz de cobertura do delta
+
+| ID | Evidência (arquivo:linha) | Asserção | Status |
+|---|---|---|---|
+| CA-01 | `tests/test_modulo1.py:14` | `assert resposta.json()["saldo"] == 90` | ✅ |
+
+## Sensor do delta
+
+**Busca:** round 2 — sobreviventes do round anterior e pontos novos do delta
+**Isolamento:** git worktree
+**Resultado:** 1 ponto enumerado — 1 morto
+
+| # | Ponto (arquivo:linha) | RN/CA | Mutação aplicada | Morto? |
+|---|---|---|---|---|
+| 1 | `src/modulo1.py:42` — condição renomeada | RN-01 | `>` invertido para `>=` | ✅ Morto |
+"""
+
+
+def lean_case(name, rule, mutate, exit_code, expect, base=None,
+              filename="REVIEW-PLAN-001-T-01-2026-09-22.md"):
+    content = base if base is not None else REVIEW_LEAN
+    content = mutate(content) if mutate else content
+    if exit_code == 1:
+        content = marker(rule) + content
+    return {
+        "name": name,
+        "rule": rule,
+        "script": "validate_review.py",
+        "setup": review_setup(content, filename),
+        "argv": lambda w: [str(w / "docs" / "reviews" / filename)],
+        "exit": exit_code,
+        "expect": expect,
+    }
+
+
 REVIEW_STATS_TEMPLATE = """# Review: T-01 — Saque dentro do saldo
 
 > **Recomendação final:** {verdict}
@@ -2781,6 +2891,119 @@ def build_cases():
                 "check_json": check_trace_git,
             }
         )
+
+    # -- validate_review: formato enxuto (matriz de cobertura unica) ------
+    ca_row = "| CA-01 | `tests/test_modulo1.py:12` | `assert resposta.status == 200` | ✅ |"
+    cases.append(lean_case("review_enxuto_valido", "—", None, 0, "0 error(s)"))
+    cases.append(lean_case(
+        "review_enxuto_sem_assercao",
+        "linha da matriz marcada como coberta sem a asserção reproduzida",
+        swap(ca_row, "| CA-01 | `tests/test_modulo1.py:12` |  | ✅ |"),
+        1,
+        ["CA-01 (Matriz de cobertura, linha", "sem a assercao reproduzida", "1 error(s)"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_assercao_travessao",
+        "linha da matriz marcada como coberta com travessão no lugar da asserção",
+        swap(ca_row, "| CA-01 | `tests/test_modulo1.py:12` | — | ✅ |"),
+        1,
+        ["CA-01 (Matriz de cobertura, linha", "sem a assercao reproduzida", "1 error(s)"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_sem_arquivo_linha",
+        "linha da matriz marcada como coberta citando só o nome do teste",
+        swap(ca_row, "| CA-01 | `CA_01_saque_ok` | `assert resposta.status == 200` | ✅ |"),
+        1,
+        ["CA-01 (Matriz de cobertura, linha", "sem citacao arquivo:linha", "1 error(s)"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_rn_sem_assercao",
+        "RN na matriz marcada como coberta sem asserção",
+        swap("| `assert saldo - valor >= 0` |", "|  |"),
+        1,
+        ["RN-01 (Matriz de cobertura, linha", "1 error(s)"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_sem_coluna_assercao",
+        "matriz de cobertura sem a coluna Asserção",
+        lambda text: text.replace(
+            "| ID | Evidência (arquivo:linha) | Asserção | Status |\n|---|---|---|---|",
+            "| ID | Evidência (arquivo:linha) | Status |\n|---|---|---|",
+        ).replace(" | `assert saldo - valor >= 0` |", " |").replace(
+            " | `assert resposta.status == 200` |", " |").replace(" | — |", " |"),
+        1,
+        ["Matriz de cobertura (linha", "sem a coluna 'Asserção'"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_status_renomeado_sem_assercao",
+        "matriz sem coluna Status: a marca vem da linha inteira",
+        lambda text: text.replace(
+            "| ID | Evidência (arquivo:linha) | Asserção | Status |",
+            "| ID | Evidência (arquivo:linha) | Asserção | Coberto |",
+        ).replace(ca_row, "| CA-01 | `tests/test_modulo1.py:12` |  | ✅ |"),
+        1,
+        ["CA-01 (Matriz de cobertura, linha", "sem a assercao reproduzida", "1 error(s)"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_linha_curta",
+        "linha mais curta que o cabeçalho fica sem asserção",
+        swap(ca_row, "| CA-01 | `tests/test_modulo1.py:12` ✅ |"),
+        1,
+        ["CA-01 (Matriz de cobertura, linha", "sem a assercao reproduzida", "1 error(s)"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_sem_coluna_evidencia",
+        "matriz de cobertura sem a coluna Evidência",
+        swap("| ID | Evidência (arquivo:linha) | Asserção | Status |",
+             "| ID | Onde | Asserção | Status |"),
+        1,
+        ["Matriz de cobertura (linha", "sem a coluna 'Evidência'", "1 error(s)"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_arquivo_linha_fora_da_coluna",
+        "arquivo:linha só na coluna da asserção não conta como evidência",
+        swap(ca_row, "| CA-01 | teste do saque | `tests/test_modulo1.py:12` "
+                     "`assert resposta.status == 200` | ✅ |"),
+        1,
+        ["CA-01 (Matriz de cobertura, linha", "sem citacao arquivo:linha", "1 error(s)"],
+    ))
+    cases.append(lean_case(
+        "review_enxuto_ui_sem_assercao_aceito", "—",
+        swap(ca_row, ca_row + "\n| UI-01 | `src/tela.tsx:20` | — | ✅ |"),
+        0, "0 error(s)",
+    ))
+    cases.append(lean_case(
+        "review_enxuto_parcial_sem_assercao_aceito", "—",
+        swap(ca_row, "| CA-01 | `tests/test_modulo1.py:12` | — | ✅ Dado e Quando, ⚠️ falta o Então |"),
+        0, "0 error(s)",
+    ))
+    cases.append(lean_case(
+        "review_enxuto_round2_valido", "—", None, 0, ["0 error(s), 1 warning(s)",
+                                                      "relatorio sem nenhum finding"],
+        base=REVIEW_LEAN_ROUND2, filename="REVIEW-PLAN-001-T-01-2026-09-23-round2.md",
+    ))
+    cases.append(lean_case(
+        "review_enxuto_round2_sem_assercao",
+        "linha da matriz do delta marcada como coberta sem a asserção",
+        swap("| `assert resposta.json()[\"saldo\"] == 90` |", "|  |"),
+        1,
+        ["CA-01 (Matriz de cobertura, linha", "sem a assercao reproduzida", "1 error(s)"],
+        base=REVIEW_LEAN_ROUND2, filename="REVIEW-PLAN-001-T-01-2026-09-23-round2.md",
+    ))
+    cases.append(lean_case(
+        "review_enxuto_round2_sem_arquivo_linha",
+        "linha da matriz do delta marcada como coberta sem arquivo:linha",
+        swap("| `tests/test_modulo1.py:14` |", "| teste do saldo |"),
+        1,
+        ["CA-01 (Matriz de cobertura, linha", "sem citacao arquivo:linha", "1 error(s)"],
+        base=REVIEW_LEAN_ROUND2, filename="REVIEW-PLAN-001-T-01-2026-09-23-round2.md",
+    ))
+    cases.append(lean_case(
+        "review_enxuto_sensor_do_delta_conta", "sobrevivente no sensor do delta sem finding",
+        swap("| `>` invertido para `>=` | ✅ Morto |", "| `>` invertido para `>=` | ❌ Sobreviveu |"),
+        1, "mutante sobrevivente sem R-XX",
+        base=REVIEW_LEAN_ROUND2, filename="REVIEW-PLAN-001-T-01-2026-09-23-round2.md",
+    ))
 
     # -- review_stats: relatorio, nao gate --------------------------------
     cases.append(

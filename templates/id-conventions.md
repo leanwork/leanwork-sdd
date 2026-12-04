@@ -7,8 +7,8 @@ Este documento é a referência única para os IDs usados pelo pipeline. Todas a
 | ID | Significado | Onde nasce | Onde é referenciado |
 |----|-------------|------------|---------------------|
 | `ADR-XX` | Architecture Decision Record | Proposta arquitetural (seção 5) | PRD (regras, citações inline), Plano (campo `Decisões base`), Review (verificação de conformidade) |
-| `RN-XX` | Regra de Negócio | PRD (seção 8) | PRD (passos Gherkin entre parênteses), Plano (campo `Implementa`), Review (cobertura por RN) |
-| `CA-XX` | Critério de Aceite (cenário Gherkin) | PRD (seção 9, no nome do cenário) — na trilha rápida, o bloco `Cenários` da própria tarefa do plano | Plano (campo `Valida`), código de teste (nome do teste), Review (cobertura por CA) |
+| `RN-XX` | Regra de Negócio | PRD (seção 8) | PRD (passos Gherkin entre parênteses), Plano (campo `Implementa`), Review (matriz de cobertura) |
+| `CA-XX` | Critério de Aceite (cenário Gherkin) | PRD (seção 9, no nome do cenário) — na trilha rápida, o bloco `Cenários` da própria tarefa do plano | Plano (campo `Valida`), código de teste (nome do teste), Review (matriz de cobertura) |
 | `UI-XX` | Tela de interface | SPEC-UI (seção 3) | Plano (campo `Telas`), Review (cobertura por UI). Estados usam sufixo: `UI-02.erro` |
 | `T-XX` | Tarefa de execução | Plano (cada tarefa numerada) | Outras tarefas (campo `Depende de`), mensagens de commit, Review (cada relatório referencia 1 tarefa) |
 | `R-XX` | Finding de review (Review-XX) | Relatório de review | Round subsequente de review (referência a findings anteriores), histórico de qualidade |
