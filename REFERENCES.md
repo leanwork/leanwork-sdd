@@ -466,7 +466,7 @@ As skills se declaram stack-agnósticas, e a arquitetura de resolução (propost
 
 A v1.9.0 segrega esse conteúdo: o exemplo end-to-end e os exemplos de tarefa viram pseudocódigo agnóstico no núcleo, com a versão .NET completa movida para `stacks/dotnet/` e referenciada por link explícito. Os placeholders `.NET` soltos nos templates de preenchimento viram genéricos.
 
-**O que não foi resolvido nesta passagem:** o catálogo de detecção de stack (`reviewer-leanwork/references/stack-detection.md`) e o checklist de review (`reviewer-leanwork/references/review-checklist.md`) ainda usam .NET como exemplo ilustrativo em alguns pontos — inclusive um item específico de anti-padrão async (`.Result`/`.Wait()`) que não tem equivalente descrito para outras stacks. Ficou fora do escopo desta rodada porque `stack-detection.md` já é multi-stack por natureza (a cascata de descoberta é o mecanismo agnóstico; o exemplo é só ilustração de como ela fica preenchida) — mas o item do checklist é viés real, ainda não corrigido.
+**O que não foi resolvido nesta passagem:** o catálogo de detecção de stack do reviewer (removido no PLAN-004, quando a cascata passou para a Fase 2 da skill) e o checklist de review (`reviewer-leanwork/references/review-checklist.md`) ainda usam .NET como exemplo ilustrativo em alguns pontos — inclusive um item específico de anti-padrão async (`.Result`/`.Wait()`) que não tem equivalente descrito para outras stacks. Ficou fora do escopo desta rodada porque o catálogo já era multi-stack por natureza (a cascata de descoberta é o mecanismo agnóstico; o exemplo é só ilustração de como ela fica preenchida) — mas o item do checklist é viés real, ainda não corrigido.
 
 ### O exemplo canônico contradiz a postura declarada (mitigado na v1.9.0)
 

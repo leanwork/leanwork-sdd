@@ -1,6 +1,6 @@
 # stacks/ — Exemplos calibrados por stack
 
-O núcleo do plugin (skills, templates, comandos) é stack-agnóstico: pseudocódigo, nomes de padrão genéricos (handler, repositório, validador) e placeholders entre colchetes. Nenhuma skill exige uma stack específica para funcionar — a resolução de stack acontece via proposta arquitetural, `CLAUDE.md` do projeto ou inspeção do repositório (ver `references/stack-detection.md` de cada skill).
+O núcleo do plugin (skills, templates, comandos) é stack-agnóstico: pseudocódigo, nomes de padrão genéricos (handler, repositório, validador) e placeholders entre colchetes. Nenhuma skill exige uma stack específica para funcionar — a resolução de stack acontece via proposta arquitetural, `CLAUDE.md` do projeto ou inspeção do repositório (cascata na Fase 2 de `reviewer-leanwork`).
 
 Esta pasta guarda **exemplos aplicados**: o mesmo conteúdo didático do núcleo agnóstico, mas com código real de uma stack específica, para quem quer ver a convenção funcionando de ponta a ponta em vez de só em pseudocódigo.
 
