@@ -46,6 +46,20 @@ O plano ataca a convergência: fronteiras declaradas antes de implementar, round
 >
 > A contagem manual que abria esta seção (90 relatórios, 37 tarefas, 27 bloqueadas, 70 `Bloqueante`) ficou abaixo do script por dois motivos, conferidos arquivo a arquivo: o piloto ganhou a review da T-18 do PLAN-002 entre as duas medições, e a contagem manual só lia a severidade pela seção `### Bloqueantes`, perdendo os relatórios compactos que a põem no título (`#### R-01 — Bloqueante — ...`), como os da T-07 e da T-08 do PLAN-002.
 
+> ✅ **Ponto de validação da Fase 1 (2026-12-05):** `python scripts/review_stats.py --root C:/Projetos/Azure/leanwork/lean-app-observability` na `main` do piloto (merge `5c22c67`). A Fase 1 entrou na T-03 do PLAN-003: o campo do commit revisado aparece a partir do round 1 dela. A T-01 e a T-02 do PLAN-003 rodaram com a 2.2.0. O script agrupa por plano, então o recorte T-03 a T-09 foi feito à mão sobre a saída dele:
+>
+> | Grupo | Tarefas | Rounds/tarefa | Round 1 bloqueado | 3+ rounds | Máx. | Bloqueante (round 1 / depois) | Mediana review |
+> |---|---|---|---|---|---|---|---|
+> | Linha de base (2.2.0) | 38 | 2,39 | 28 (74%) | 11 (29%) | 8 | 90 | 28 min |
+> | Fase 1 (PLAN-003 T-03 a T-09) | 7 | 2,29 | 6 (86%) | 3 (43%) | 3 | 35 / 4 | 48 min |
+>
+> Rounds por tarefa: T-03 3, T-04 2, T-05 2, T-06 2, T-07 3, T-08 1, T-09 3. Review por tarefa: 101, 42, 49, 39, 48, 15 e 146 min (relógio, com pausas).
+> - **Convergência:** nenhuma tarefa passou do round 3, e os `Bloqueante` dos rounds 2 e 3 vieram de correções do round anterior: sessão expirada na T-03, avisos do dashboard vazio na T-07 e cor por faixa na T-09, que levou duas tentativas. Não houve alvo novo fora do delta.
+> - **Bug real no round 1:** além das lacunas de teste, o round 1 achou defeitos de comportamento. T-03, editar o status esperado reescrevia a faixa passada. T-04, uma consulta por alvo dentro de laço (EF-01). T-05, o Web App sumia com leituras divergentes. T-06, o botão cobria o selo "Em manutenção". T-07, o Atualizar ficava preso sem resposta. T-08, indicador cortado a 360 px. T-09, cor errada com limiar baixo e consultas pesadas.
+> - **Tempo:** a mediana de review subiu de 28 para 48 min. O round 1 bloqueia quase sempre, e 42 dos 44 `Bloqueante` do PLAN-003 são do eixo 4: a calibração da T-05 rebaixou pouco.
+> - **Ressalvas:** amostra de 7 tarefas, todas de front e com interface; tempo de relógio; a T-03 tem 1.212 min de implementação porque atravessou a noite.
+> - **Decisão (usuário, 2026-12-05: "sim"):** a Fase 2 começa. O critério da Fase 1 (menos rounds, sem queda de bug real no round 1) foi atendido; o critério geral de tempo de review abaixo da linha de base não foi, e fica para a medição da T-13.
+
 > ✅ **Fato medido (2026-12-03):** a T-07 do PLAN-002 teve o commit da implementação às 19:07 e a integração às 21:05, depois de oito rounds; na T-10, um round do sensor rodou 9 mutações sobre uma suíte de 409 testes .NET e 165 de front.
 
 > ✅ **Fato medido (2026-12-03):** o piloto nomeia os relatórios do PLAN-002 com o plano no nome (`REVIEW-PLAN-002-T-XX-...`) para desambiguar `T-XX`, que recomeça a cada plano. A convenção do plugin (`REVIEW_NAME` em `_common.py`) não aceita esse formato: `status.py` e `trace.py` ignoram os 46 relatórios do PLAN-002. O `review_stats.py` aceita os dois formatos; a correção dos outros scripts fica para decisão do usuário.
@@ -452,7 +466,7 @@ Pedido do usuário (2026-12-03): "ao final quando integrarmos na main quero que 
 
 ## 8. Pontos de validação humana *(obrigatória)*
 
-- [ ] Após **Fase 1** — rodar as próximas tarefas do piloto com a Fase 1 instalada, comparar pelo `review_stats.py` e decidir se a Fase 2 começa
+- [x] Após **Fase 1** — rodar as próximas tarefas do piloto com a Fase 1 instalada, comparar pelo `review_stats.py` e decidir se a Fase 2 começa *(2026-12-05: Fase 2 aprovada; medição na seção 3)*
 - [ ] Antes de **T-09** — revisar o resultado de T-02; se a documentação contrariar as premissas, decidir o desenho do modo contínuo
 - [ ] Antes de **T-13** — conferir no piloto que os bugs reais do round 1 continuam aparecendo com a severidade calibrada
 - [ ] Antes de **T-15** — confirmar o escopo da limpeza dos planos e autorizar a integração na `main`
