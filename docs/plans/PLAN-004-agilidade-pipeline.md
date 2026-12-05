@@ -329,7 +329,7 @@ O `/leanwork-execute` despacha a implementação (Passos 5 a 7) a um sub-agente 
 
 #### T-10 — Modo contínuo: intervalo e pausas para decisão humana
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-09
 - **Portas de mão única:** nenhuma

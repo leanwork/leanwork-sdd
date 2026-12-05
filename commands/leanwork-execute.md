@@ -1,6 +1,6 @@
 ---
 description: Executa uma tarefa do plano SDD numa branch própria, carregando o contexto declarado (RN/CA/ADR/UI), e encadeia a review num sub-agente; sem Bloqueante, integra a branch na base.
-argument-hint: [T-XX — opcional; se omitido, pega a próxima tarefa elegível]
+argument-hint: [T-XX | T-XX..T-YY | --continuo — opcional; se omitido, pega a próxima tarefa elegível]
 allowed-tools: Read, Glob, Grep, Bash(python:*), Bash(git status:*), Bash(git branch:*), Bash(git switch:*), Bash(git diff:*), Bash(git log:*), Bash(git symbolic-ref:*), Bash(git add:*), Edit(docs/reviews/**), Agent
 ---
 
@@ -10,6 +10,8 @@ Tarefa alvo: $ARGUMENTS
 
 Este comando executa **uma** tarefa do plano, de ponta a ponta: abre a branch da tarefa, entrega a implementação a um sub-agente implementador, entrega a review a um sub-agente de contexto limpo e, sem `Bloqueante`, integra a branch na base. Ele existe para que a implementação carregue o mesmo contexto que o planejamento produziu — em vez de o agente reconstruir a intenção a partir do título da tarefa.
 
+Com um intervalo (`T-03..T-07`) ou `--continuo`, executa várias tarefas em sequência, uma de cada vez, cada uma com o ciclo inteiro abaixo: ver "Modo contínuo", depois do Passo 8. Sem eles, executa uma tarefa só.
+
 ## O que fazer
 
 ### Passo 1 — Localizar o plano e a tarefa
@@ -17,6 +19,7 @@ Este comando executa **uma** tarefa do plano, de ponta a ponta: abre a branch da
 1. Procurar o plano em `docs/plans/PLAN-*.md`. Se houver mais de um, perguntar qual — não escolher pelo mais recente.
 2. Se `$ARGUMENTS` traz uma `T-XX`, usar essa tarefa. Se ela não estiver `Pendente`, avisar o estado atual e confirmar antes de seguir.
 3. Se `$ARGUMENTS` está vazio, encontrar a primeira tarefa com `Status: Pendente` cujas dependências em `Depende de:` estejam **todas** com `Status: Concluído`. Se nenhuma for elegível, reportar o que está bloqueando e parar.
+4. Se `$ARGUMENTS` traz um intervalo (`T-03..T-07`) ou `--continuo`, é o modo contínuo: a tarefa é escolhida pela regra do item 3, restrita ao intervalo (com `--continuo`, ao plano inteiro), e a seleção se refaz a cada tarefa ("Modo contínuo").
 
 O vocabulário de status é fixo (`Pendente` / `Em andamento` / `Concluído` / `Bloqueado`) e está em `templates/id-conventions.md`. Ler o campo `**Status:**` de dentro do bloco `#### T-XX` — o `Status:` do cabeçalho do plano é status de documento, não de tarefa.
 
@@ -51,7 +54,7 @@ A tarefa vive em `task/PLAN-XXX-T-XX`, aberta a partir da branch base — nome, 
 2. **Branch já existe** (`git branch --list task/PLAN-XXX-T-XX`): é retomada — trabalho interrompido ou review bloqueada. `git switch` para ela e seguir de onde o `Status:` e o último relatório em `docs/reviews/` indicam, sem recriar. Na retomada de review bloqueada, a tarefa continua `Bloqueado` enquanto a correção é feita: o Passo 7 não a muda para `Concluído`, e quem tira o bloqueio é o round seguinte sem `Bloqueante` (`/leanwork-review`, Passo 6)
 3. **Branch nova:** `git switch -c task/PLAN-XXX-T-XX <base>`. Com a base atrás do remoto, avisar — atualizar a base é decisão do usuário
 
-Já na branch, atualizar o campo `**Status:**` da tarefa para `Em andamento`. Isso torna a sessão recuperável: se o trabalho for interrompido, o próximo `/leanwork-pipeline` mostra onde parou em vez de sugerir a tarefa como se nada tivesse acontecido.
+Só na branch nova, já nela, atualizar o campo `**Status:**` da tarefa para `Em andamento`. Isso torna a sessão recuperável: se o trabalho for interrompido, o próximo `/leanwork-pipeline` mostra onde parou em vez de sugerir a tarefa como se nada tivesse acontecido. Na retomada, o `**Status:**` não muda: o trabalho interrompido já está `Em andamento`, e a review bloqueada continua `Bloqueado`, como o item 2 e a tabela do Passo 5 esperam.
 
 **Fallback — sem git.** Fora de um repositório git, seguir sem branch e avisar no chat que o diff da review não está isolado: o verificador vai ler a árvore inteira.
 
@@ -163,13 +166,46 @@ Com a tarefa `Concluído` e commitada, seguir direto para a review: Passos 1 a 7
 Quem implementou não decide se a implementação passou: o verificador é um contexto que não viu esta conversa. Duas regras seguram essa separação daqui:
 
 - **O payload não leva o raciocínio da implementação.** Com o implementador em sub-agente, este contexto não o tem; no fallback inline, tem tudo em memória e vai querer explicar as escolhas. A lista do que não entra está no Passo 4 da review
-- **O veredicto é o do verificador.** Transcrever os `R-XX` com a severidade que ele devolveu. Rebaixar um `Bloqueante` porque "o código está certo" é o autor revisando a si mesmo pela porta dos fundos — discordância vai para o chat, ao lado do relatório, e a decisão é do usuário
+- **O veredicto é o do verificador.** Ele grava o relatório, e o orquestrador não muda os `R-XX` nem a severidade que estão lá. Rebaixar um `Bloqueante` porque "o código está certo" é o autor revisando a si mesmo pela porta dos fundos — discordância vai para o chat, ao lado do relatório, e a decisão é do usuário
 
 Não encadear a review quando a tarefa terminou `Bloqueado` por não ter sido possível concluí-la (Passo 7) ou quando a execução parou esperando confirmação do usuário. A correção de uma review bloqueada é feita por um implementador novo (Passo 5, com `--round`) e encadeia o round seguinte normalmente, com a tarefa ainda `Bloqueado`.
 
+## Modo contínuo
+
+Com intervalo (`/leanwork-execute T-03..T-07`) ou `--continuo`, o comando repete os Passos 1 a 8 para cada tarefa elegível, em ordem, uma de cada vez. Cada tarefa tem a própria branch, um implementador novo e um verificador novo, como numa invocação avulsa. Não há orçamento de N tarefas nem `/clear` obrigatório entre elas.
+
+**Pré-condição: contextos isolados.** O modo só existe porque implementador e verificador rodam em sub-agentes e devolvem retorno curto: o implementador, o bloco do Passo 5; o verificador, veredicto, contagem por severidade e caminho do relatório (`/leanwork-review`, Passo 4). Sem capacidade de sub-agente, não há modo contínuo: executar só a primeira tarefa elegível, no fallback inline, e avisar no chat que a próxima pede `/clear` e nova invocação.
+
+**Seleção.** Antes de cada tarefa, reler o plano e escolher pela regra do Passo 1, item 3, restrita ao intervalo: a primeira `Pendente` com todas as dependências `Concluído`. A seleção vem do plano, não da memória da conversa. Tarefa `Bloqueado` não é retomada pelo modo: a correção de uma review bloqueada acontece dentro da própria tarefa, round após round até o teto, e a tarefa que termina `Bloqueado` fica para o usuário.
+
+O plano relido é o da base, e o estado de uma tarefa não integrada só existe na branch dela: na base, ela continua `Pendente`. Por isso, tarefa cuja `task/PLAN-XXX-T-XX` existe e não foi integrada (`git branch --no-merged <base>`) **não é elegível**, seja qual for o `**Status:**` na base. É o caso da que terminou `Bloqueado`, da que parou em conflito de merge e da que a saída 3 do teto deixou para uma tarefa nova. O estado real dela está em `git show task/PLAN-XXX-T-XX:<plano>`, e é ele que vai para o fim do modo, ao lado do que a bloqueia. O modo termina quando nenhuma tarefa do intervalo é elegível.
+
+**Resumo por tarefa.** Ao fim de cada tarefa, registrar uma linha, neste formato fixo:
+
+```text
+T-XX — <Aprovado | Aprovado com ressalvas | Bloqueado> — <N> rounds — <docs/reviews/REVIEW-PLAN-XXX-T-XX-...md | sem relatório>
+```
+
+O caminho é o do relatório do último round. Tarefa que o implementador devolveu `Bloqueado` sai com `0 rounds — sem relatório`. A linha é o que o modo carrega de uma tarefa para a próxima: o retorno do implementador e o do verificador servem à decisão daquela tarefa e não são retomados depois. No fim, mostrar as linhas e, para cada tarefa do intervalo que não rodou, o que a bloqueia.
+
+**Pausas.** O modo pausa e pergunta ao usuário sempre que a decisão é dele. São seis condições:
+
+1. `Bloqueante` depois do round 3: as três saídas de "Teto de três rounds" em `/leanwork-review`
+2. `Precisa de decisão` devolvido pelo implementador (Passo 5)
+3. Tarefa listada em "Pontos de validação humana" do plano (Passo 3)
+4. Porta de mão única que a tarefa não declara (Passo 5)
+5. Conflito no merge de integração (`/leanwork-review`, Passo 7)
+6. Suíte vermelha na base. Antes da primeira tarefa e depois de cada integração, rodar na base o comando de testes do projeto e guardar só o resultado (exit e linha de resumo): vermelho pausa, porque a próxima branch nasceria de uma base quebrada. O comando é o que o `CLAUDE.md` declarar ou, sem declaração, o que o implementador informou em `testes:`. Sem nenhum dos dois (projeto sem suíte), não há pausa, e o fim do modo avisa que a base não foi conferida
+
+O orquestrador nunca toma no lugar do usuário uma decisão dessas, nem para não interromper o modo. Os PARE já previstos (gate com exit diferente de zero, árvore suja, divergência no retorno do implementador, relatório reprovado no gate) também pausam. Prompt de permissão (`git commit`, `git merge`) não é pausa do modo: chega ao usuário como numa invocação avulsa.
+
+**Pausa não é fim.** Respondida a pergunta, aplicar a resposta (despachar o implementador com a decisão, rodar o round extra pedido, registrar a aceitação no relatório, deixar a tarefa `Bloqueado` com a tarefa nova apontada) e seguir para a próxima tarefa elegível, sem nova invocação. Depois de um conflito de merge, a tarefa fica fora da seleção até o usuário resolvê-lo e integrá-la: o conflito não se resolve no modo.
+
+**Retomada em sessão nova.** O modo não guarda estado fora do plano e do git. Interrompida a sessão, `python "${CLAUDE_PLUGIN_ROOT}/scripts/status.py"` mostra a tarefa `Em andamento`, as `Bloqueado` e a próxima elegível; a mesma invocação, com o mesmo intervalo, continua de onde parou, e a tarefa `Em andamento` é retomada pela branch dela (Passo 4, item 2). Rodado na base, o `status.py` mostra a tarefa não integrada como `Pendente` com commit em branch de tarefa e pode contá-la como próxima elegível: pela regra de "Seleção", ela não é.
+
 ## O que NÃO fazer
 
-- **Executar mais de uma tarefa por invocação.** Uma tarefa, uma branch, uma revisão. Se a próxima parecer trivial, ela ainda assim tem critério de aceite próprio e review próprio.
+- **Executar mais de uma tarefa por invocação sem intervalo ou `--continuo`.** Uma tarefa, uma branch, uma revisão. No modo contínuo também: as tarefas rodam uma de cada vez, cada uma com branch e review próprios. Se a próxima parecer trivial, ela ainda assim tem critério de aceite próprio e review próprio.
 - **Implementar fora da branch da tarefa**, ou levar para ela mudança que a tarefa não fez. O diff da branch é o que o verificador lê.
 - **Fazer push.** A integração é local; publicar é decisão do usuário.
 - **Implementar regra de negócio que não está em nenhuma `RN-XX` da tarefa.** Se a implementação exigir uma decisão que o PRD não cobre, parar e apontar a lacuna — o PRD é que precisa mudar, não o código que precisa adivinhar.
