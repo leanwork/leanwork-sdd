@@ -8,7 +8,7 @@ allowed-tools: Read, Glob, Grep, Bash(python:*), Bash(git status:*), Bash(git br
 
 Tarefa alvo: $ARGUMENTS
 
-Este comando executa **uma** tarefa do plano, de ponta a ponta: abre a branch da tarefa, implementa neste contexto, entrega a review a um sub-agente de contexto limpo e, sem `Bloqueante`, integra a branch na base. Ele existe para que a implementação carregue o mesmo contexto que o planejamento produziu — em vez de o agente reconstruir a intenção a partir do título da tarefa.
+Este comando executa **uma** tarefa do plano, de ponta a ponta: abre a branch da tarefa, entrega a implementação a um sub-agente implementador, entrega a review a um sub-agente de contexto limpo e, sem `Bloqueante`, integra a branch na base. Ele existe para que a implementação carregue o mesmo contexto que o planejamento produziu — em vez de o agente reconstruir a intenção a partir do título da tarefa.
 
 ## O que fazer
 
@@ -55,7 +55,45 @@ Já na branch, atualizar o campo `**Status:**` da tarefa para `Em andamento`. Is
 
 **Fallback — sem git.** Fora de um repositório git, seguir sem branch e avisar no chat que o diff da review não está isolado: o verificador vai ler a árvore inteira.
 
-### Passo 5 — Implementar
+### Passo 5 — Despachar o implementador e implementar
+
+Os Passos 5 a 7 rodam num **sub-agente novo**, o implementador, e não neste contexto. Este contexto, o orquestrador, fica com localizar a tarefa, os gates, a branch, a review e a integração. A implementação de cada tarefa (leituras, edições, saídas de teste) fica no contexto do implementador, e daqui só se vê o retorno curto dele.
+
+**Payload do implementador.** Gerá-lo com o script e entregá-lo como saiu, junto com a instrução de seguir os Passos 5 a 7 deste arquivo (`${CLAUDE_PLUGIN_ROOT}/commands/leanwork-execute.md`) e de ler o catálogo como no Passo 2, quando o `CLAUDE.md` o adota:
+
+```bash
+python "${CLAUDE_PLUGIN_ROOT}/scripts/review_payload.py" T-XX --plan docs/plans/PLAN-XXX-nome.md --implementador --base <base> --stack "<stack> — fonte: <fonte>"
+```
+
+O payload traz a tarefa na íntegra, o texto de cada `RN`/`CA`/`ADR`/`UI` declarado, a branch e os `CLAUDE.md` a ler. Exit 1 é PARE, como no gate de rastreabilidade. Na **correção de findings** da review, o implementador também é novo, e o payload leva `--round <N+1>`, onde N é o round cujo relatório traz os `R-XX` a corrigir. Esse relatório entra na íntegra em "Findings a corrigir". A única coisa que o orquestrador acrescenta ao payload é a decisão do usuário que respondeu um `Precisa de decisão`, com a pergunta e a fala dele nas palavras que ele usou.
+
+Despachar em **primeiro plano**, porque o passo seguinte depende do retorno. O implementador não pergunta ao usuário: sub-agente não tem como. Quando precisa de uma decisão que é do usuário (regra que o PRD não cobre, porta de mão única não declarada, teste que parece errado de verdade), ele para e devolve `Precisa de decisão`. Os prompts de permissão dele, como o do `git commit`, chegam ao usuário normalmente.
+
+**Contrato de retorno.** O implementador devolve só este bloco, sem narrativa da implementação:
+
+```text
+status: Concluído | Bloqueado | Precisa de decisão
+commit: <hash curto do último commit na branch> | nenhum
+testes: <comandos rodados> — <resultado, ex.: typecheck ok, 412 de 412>
+critérios: <cada critério de aceite — atendido | não atendido>
+fronteiras: <cada fronteira conferida — quebrou o teste | reforçado> | n/a
+pergunta: <a decisão pedida, com as opções> (só com Precisa de decisão)
+motivo: <o que impede concluir> (só com Bloqueado)
+```
+
+`Concluído` e `Bloqueado` seguem o Passo 7: plano atualizado e commitado na branch. Com `Precisa de decisão`, o `**Status:**` fica `Em andamento`, e o que já foi feito vai num commit na branch, ou nenhum, se a pergunta veio antes do código.
+
+**O orquestrador decide pelo retorno, sem ler o código.** Ele confere o que o retorno afirma com comandos que não abrem a implementação: `git log -1 --format=%h` igual ao `commit`, `git status --porcelain` sem arquivo rastreado modificado e o `**Status:**` da tarefa no plano igual ao `status`. Divergência é PARE: mostrar ao usuário e não encadear a review. Com tudo conferido, mostrar ao usuário o retorno e o `git diff --stat <base>...task/PLAN-XXX-T-XX`, que é o que ele tem para confiar sem abrir o diff, e seguir:
+
+- `Concluído`: Passo 8
+- `Bloqueado`: parar, sem review, com o `motivo` no chat
+- `Precisa de decisão`: perguntar ao usuário e, com a resposta, despachar um implementador novo com ela no payload. O orquestrador não responde no lugar do usuário
+
+Se o código precisa de leitura para decidir, a decisão é do verificador (Passo 8) ou do usuário, não do orquestrador.
+
+**Fallback — sem sub-agente.** Sem capacidade de sub-agente no ambiente, implementar inline os Passos 5 a 7 e **avisar no chat que o contexto da implementação não foi isolado**: ela fica toda neste contexto, e o verificador continua sendo o que separa autor de revisão.
+
+Daqui até o fim do Passo 7, as instruções são do implementador.
 
 Implementar o comportamento que a tarefa promete — os `CA-XX` de `Valida:` e os critérios de aceite. Onde o código mora segue as convenções do repositório e não precisa de justificativa. O que precisa é `**Portas de mão única:**`: tocar migration, contrato público, schema ou configuração de permissão que a tarefa não declara exige parar e confirmar com o usuário antes — porta de mão única não declarada é finding no review, e o reviewer vai encontrar.
 
@@ -101,10 +139,10 @@ Com a tarefa `Concluído` e commitada, seguir direto para a review: Passos 1 a 7
 
 Quem implementou não decide se a implementação passou: o verificador é um contexto que não viu esta conversa. Duas regras seguram essa separação daqui:
 
-- **O payload não leva o raciocínio da implementação.** Este contexto tem tudo em memória e vai querer explicar as escolhas; a lista do que não entra está no Passo 4 da review
+- **O payload não leva o raciocínio da implementação.** Com o implementador em sub-agente, este contexto não o tem; no fallback inline, tem tudo em memória e vai querer explicar as escolhas. A lista do que não entra está no Passo 4 da review
 - **O veredicto é o do verificador.** Transcrever os `R-XX` com a severidade que ele devolveu. Rebaixar um `Bloqueante` porque "o código está certo" é o autor revisando a si mesmo pela porta dos fundos — discordância vai para o chat, ao lado do relatório, e a decisão é do usuário
 
-Não encadear a review quando a tarefa terminou `Bloqueado` por não ter sido possível concluí-la (Passo 7) ou quando a execução parou esperando confirmação do usuário. A correção de uma review bloqueada encadeia o round seguinte normalmente, com a tarefa ainda `Bloqueado`.
+Não encadear a review quando a tarefa terminou `Bloqueado` por não ter sido possível concluí-la (Passo 7) ou quando a execução parou esperando confirmação do usuário. A correção de uma review bloqueada é feita por um implementador novo (Passo 5, com `--round`) e encadeia o round seguinte normalmente, com a tarefa ainda `Bloqueado`.
 
 ## O que NÃO fazer
 
