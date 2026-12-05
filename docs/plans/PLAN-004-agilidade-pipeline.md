@@ -306,8 +306,7 @@ O piloto tem relatórios de 200 a 300 linhas, inclusive em round 2 aprovado sem 
 
 #### T-09 — Implementador em sub-agente, com contrato de retorno
 
-- **Status:** Bloqueado
-- **Bloqueio:** R-01 (REVIEW-PLAN-004-T-09-2026-12-05)
+- **Status:** Concluído
 - **Complexidade:** Alta
 - **Depende de:** T-02, T-07
 - **Portas de mão única:** nenhuma
