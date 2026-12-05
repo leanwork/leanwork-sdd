@@ -176,7 +176,9 @@ Com intervalo (`/leanwork-execute T-03..T-07`) ou `--continuo`, o comando repete
 
 **Pré-condição: contextos isolados.** O modo só existe porque implementador e verificador rodam em sub-agentes e devolvem retorno curto: o implementador, o bloco do Passo 5; o verificador, veredicto, contagem por severidade e caminho do relatório (`/leanwork-review`, Passo 4). Sem capacidade de sub-agente, não há modo contínuo: executar só a primeira tarefa elegível, no fallback inline, e avisar no chat que a próxima pede `/clear` e nova invocação.
 
-**Seleção.** Antes de cada tarefa, reler o plano e escolher pela regra do Passo 1, item 3, restrita ao intervalo: a primeira `Pendente` com todas as dependências `Concluído`. A seleção vem do plano, não da memória da conversa. Tarefa `Bloqueado` não é retomada pelo modo: a correção de uma review bloqueada acontece dentro da própria tarefa, round após round até o teto, e a tarefa que termina `Bloqueado` fica para o usuário. O modo termina quando nenhuma tarefa do intervalo é elegível.
+**Seleção.** Antes de cada tarefa, reler o plano e escolher pela regra do Passo 1, item 3, restrita ao intervalo: a primeira `Pendente` com todas as dependências `Concluído`. A seleção vem do plano, não da memória da conversa. Tarefa `Bloqueado` não é retomada pelo modo: a correção de uma review bloqueada acontece dentro da própria tarefa, round após round até o teto, e a tarefa que termina `Bloqueado` fica para o usuário.
+
+O plano relido é o da base, e o estado de uma tarefa não integrada só existe na branch dela: na base, ela continua `Pendente`. Por isso, tarefa cuja `task/PLAN-XXX-T-XX` existe e não foi integrada (`git branch --no-merged <base>`) **não é elegível**, seja qual for o `**Status:**` na base. É o caso da que terminou `Bloqueado`, da que parou em conflito de merge e da que a saída 3 do teto deixou para uma tarefa nova. O estado real dela está em `git show task/PLAN-XXX-T-XX:<plano>`, e é ele que vai para o fim do modo, ao lado do que a bloqueia. O modo termina quando nenhuma tarefa do intervalo é elegível.
 
 **Resumo por tarefa.** Ao fim de cada tarefa, registrar uma linha, neste formato fixo:
 
@@ -193,13 +195,13 @@ O caminho é o do relatório do último round. Tarefa que o implementador devolv
 3. Tarefa listada em "Pontos de validação humana" do plano (Passo 3)
 4. Porta de mão única que a tarefa não declara (Passo 5)
 5. Conflito no merge de integração (`/leanwork-review`, Passo 7)
-6. Suíte vermelha na base depois da integração. Antes de abrir a próxima tarefa, rodar na base o comando de testes que o implementador informou em `testes:` e guardar só o resultado (exit e linha de resumo): vermelho pausa, porque a próxima branch nasceria de uma base quebrada
+6. Suíte vermelha na base. Antes da primeira tarefa e depois de cada integração, rodar na base o comando de testes do projeto e guardar só o resultado (exit e linha de resumo): vermelho pausa, porque a próxima branch nasceria de uma base quebrada. O comando é o que o `CLAUDE.md` declarar ou, sem declaração, o que o implementador informou em `testes:`. Sem nenhum dos dois (projeto sem suíte), não há pausa, e o fim do modo avisa que a base não foi conferida
 
 O orquestrador nunca toma no lugar do usuário uma decisão dessas, nem para não interromper o modo. Os PARE já previstos (gate com exit diferente de zero, árvore suja, divergência no retorno do implementador, relatório reprovado no gate) também pausam. Prompt de permissão (`git commit`, `git merge`) não é pausa do modo: chega ao usuário como numa invocação avulsa.
 
-**Pausa não é fim.** Respondida a pergunta, aplicar a resposta (despachar o implementador com a decisão, rodar o round extra pedido, registrar a aceitação no relatório, deixar a tarefa `Bloqueado` com a tarefa nova apontada) e seguir para a próxima tarefa elegível, sem nova invocação.
+**Pausa não é fim.** Respondida a pergunta, aplicar a resposta (despachar o implementador com a decisão, rodar o round extra pedido, registrar a aceitação no relatório, deixar a tarefa `Bloqueado` com a tarefa nova apontada) e seguir para a próxima tarefa elegível, sem nova invocação. Depois de um conflito de merge, a tarefa fica fora da seleção até o usuário resolvê-lo e integrá-la: o conflito não se resolve no modo.
 
-**Retomada em sessão nova.** O modo não guarda estado fora do plano e do git. Interrompida a sessão, `python "${CLAUDE_PLUGIN_ROOT}/scripts/status.py"` mostra a tarefa `Em andamento`, as `Bloqueado` e a próxima elegível; a mesma invocação, com o mesmo intervalo, continua de onde parou, e a tarefa `Em andamento` é retomada pela branch dela (Passo 4, item 2).
+**Retomada em sessão nova.** O modo não guarda estado fora do plano e do git. Interrompida a sessão, `python "${CLAUDE_PLUGIN_ROOT}/scripts/status.py"` mostra a tarefa `Em andamento`, as `Bloqueado` e a próxima elegível; a mesma invocação, com o mesmo intervalo, continua de onde parou, e a tarefa `Em andamento` é retomada pela branch dela (Passo 4, item 2). Rodado na base, o `status.py` mostra a tarefa não integrada como `Pendente` com commit em branch de tarefa e pode contá-la como próxima elegível: pela regra de "Seleção", ela não é.
 
 ## O que NÃO fazer
 

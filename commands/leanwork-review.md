@@ -166,7 +166,7 @@ Se já existe `REVIEW-{PLAN-XXX}-{T-XX}-*.md` para a mesma tarefa:
 
 ### Teto de três rounds
 
-A review tem no máximo três rounds por tarefa. Se o round 3 ainda tiver `Bloqueante`, o comando **pausa**: não dispara o round 4, não rebaixa nada e não integra. Mostrar os `Bloqueante` com a evidência, lidos do relatório nesse momento (é a única vez em que o orquestrador abre os findings, porque a decisão do usuário depende deles), e perguntar ao usuário qual das três saídas ele quer:
+A review tem no máximo três rounds por tarefa. Se o round 3 ainda tiver `Bloqueante`, o comando **pausa**: não dispara o round 4, não rebaixa nada e não integra. Mostrar os `Bloqueante` com a evidência, lidos do relatório nesse momento (é a única vez em que o orquestrador lê o corpo dos findings, porque a decisão do usuário depende deles; no Passo 6 ele lê só os títulos, e no Passo 7 o `Importante` que pede decisão chega pela `pergunta` do implementador), e perguntar ao usuário qual das três saídas ele quer:
 
 1. **Corrigir e pedir um round extra.** A correção vai na própria branch, e o round 4 roda porque o usuário pediu, com as mesmas regras de delta. O pipeline nunca o dispara sozinho, nem no modo contínuo
 2. **Aceitar como `Importante`.** O relatório do round 3 ganha a seção "Decisão do usuário" do template, citando cada `Bloqueante` aceito, o motivo e a fala do usuário entre aspas. A recomendação passa a `Aprovado com ressalvas`; o finding continua `Bloqueante` no corpo, com a severidade que o verificador deu. O `validate_review.py` aceita essa combinação só no round 3 ou depois e só com a decisão registrada. No plano, a `T-XX` fica `Concluído`, sem `**Bloqueio:**` (Passo 6, exceção). Depois, integrar pelo Passo 7
