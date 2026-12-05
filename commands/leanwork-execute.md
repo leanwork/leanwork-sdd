@@ -59,17 +59,50 @@ Já na branch, atualizar o campo `**Status:**` da tarefa para `Em andamento`. Is
 
 Os Passos 5 a 7 rodam num **sub-agente novo**, o implementador, e não neste contexto. Este contexto, o orquestrador, fica com localizar a tarefa, os gates, a branch, a review e a integração. A implementação de cada tarefa (leituras, edições, saídas de teste) fica no contexto do implementador, e daqui só se vê o retorno curto dele.
 
-**Payload do implementador.** Gerá-lo com o script e entregá-lo como saiu, junto com a instrução de seguir os Passos 5 a 7 deste arquivo (`${CLAUDE_PLUGIN_ROOT}/commands/leanwork-execute.md`) e de ler o catálogo como no Passo 2, quando o `CLAUDE.md` o adota:
+**Payload do implementador.** Gerá-lo com o script e entregá-lo como saiu, junto com a instrução de seguir os Passos 5 a 7 deste arquivo (`${CLAUDE_PLUGIN_ROOT}/commands/leanwork-execute.md`) a partir de "Instruções do implementador", que incluem o contrato de retorno:
 
 ```bash
 python "${CLAUDE_PLUGIN_ROOT}/scripts/review_payload.py" T-XX --plan docs/plans/PLAN-XXX-nome.md --implementador --base <base> --stack "<stack> — fonte: <fonte>"
 ```
 
-O payload traz a tarefa na íntegra, o texto de cada `RN`/`CA`/`ADR`/`UI` declarado, a branch e os `CLAUDE.md` a ler. Exit 1 é PARE, como no gate de rastreabilidade. Na **correção de findings** da review, o implementador também é novo, e o payload leva `--round <N+1>`, onde N é o round cujo relatório traz os `R-XX` a corrigir. Esse relatório entra na íntegra em "Findings a corrigir". A única coisa que o orquestrador acrescenta ao payload é a decisão do usuário que respondeu um `Precisa de decisão`, com a pergunta e a fala dele nas palavras que ele usou.
+A stack sai da cascata do Passo 3 de `/leanwork-review`. Sem stack identificada, o comando vai sem `--stack`, e o implementador a descobre no repositório. O payload traz a tarefa na íntegra, o texto de cada `RN`/`CA`/`ADR`/`UI` declarado, a branch e o `CLAUDE.md` da raiz. Exit 1 é PARE, como no gate de rastreabilidade. Na **correção de findings** da review, o implementador também é novo, e o payload leva `--round <N+1>`, onde N é o round cujo relatório traz os `R-XX` a corrigir. Esse relatório entra na íntegra em "Findings a corrigir".
 
-Despachar em **primeiro plano**, porque o passo seguinte depende do retorno. O implementador não pergunta ao usuário: sub-agente não tem como. Quando precisa de uma decisão que é do usuário (regra que o PRD não cobre, porta de mão única não declarada, teste que parece errado de verdade), ele para e devolve `Precisa de decisão`. Os prompts de permissão dele, como o do `git commit`, chegam ao usuário normalmente.
+O orquestrador acrescenta ao payload duas coisas, e só elas:
 
-**Contrato de retorno.** O implementador devolve só este bloco, sem narrativa da implementação:
+- os caminhos dos `CLAUDE.md` de módulo lidos no Passo 2 e a linha `Catálogo:`, quando houver. Antes da implementação não há diff, e o script só acha o da raiz
+- a decisão do usuário que respondeu um `Precisa de decisão`, com a pergunta e a fala dele nas palavras que ele usou
+
+Antes de despachar, guardar o commit atual da branch (`git log -1 --format=%h`). Despachar em **primeiro plano**, porque o passo seguinte depende do retorno. Os prompts de permissão do implementador, como o do `git commit`, chegam ao usuário normalmente.
+
+**O orquestrador decide pelo retorno, sem ler o código.** Ele confere o que o retorno afirma com comandos que não abrem a implementação:
+
+- **Commit:** com hash, `git log -1 --format=%h` igual a ele. Com `nenhum`, o commit guardado antes do despacho
+- **Árvore:** `git status --porcelain` sem arquivo rastreado modificado. A exceção é o plano com `commit: nenhum`, porque a marcação `Em andamento` do Passo 4 ainda não tem commit
+- **Plano:** o `**Status:**` da tarefa é o esperado para o retorno:
+
+| Retorno | Tarefa nova ou correção de `Importante` | Correção de review bloqueada |
+|---|---|---|
+| `Concluído` | `Concluído` | `Bloqueado` (quem o tira é o round seguinte) |
+| `Bloqueado` | `Bloqueado` | `Bloqueado` |
+| `Precisa de decisão` | `Em andamento` | `Bloqueado` |
+
+Divergência é PARE: mostrar ao usuário e não encadear a review. Com tudo conferido, mostrar ao usuário o retorno e o `git diff --stat <base>...task/PLAN-XXX-T-XX`, que é o que ele tem para confiar sem abrir o diff, e seguir:
+
+- `Concluído`: Passo 8. Na correção de `Importante` pedida pelo Passo 7 de `/leanwork-review`, voltar para lá e integrar, sem novo round
+- `Bloqueado`: parar, sem review, com o `motivo` no chat
+- `Precisa de decisão`: perguntar ao usuário e, com a resposta, despachar um implementador novo com ela no payload. O orquestrador não responde no lugar do usuário
+
+Se o código precisa de leitura para decidir, a decisão é do verificador (Passo 8) ou do usuário, não do orquestrador.
+
+**Fallback — sem sub-agente.** Sem capacidade de sub-agente no ambiente, implementar inline os Passos 5 a 7 e **avisar no chat que o contexto da implementação não foi isolado**: ela fica toda neste contexto, e o verificador continua sendo o que separa autor de revisão.
+
+#### Instruções do implementador
+
+Daqui até o fim do Passo 7, as instruções são do implementador. Ler na íntegra os `CLAUDE.md` do payload e o dos diretórios que for tocar, e o catálogo como no Passo 2, quando o `CLAUDE.md` o adota.
+
+**O implementador não pergunta ao usuário:** sub-agente não tem como. Onde estas instruções mandam perguntar ou confirmar com o usuário (regra que o PRD não cobre, porta de mão única não declarada, teste errado de verdade), ele para e devolve `Precisa de decisão` com a pergunta. No fallback inline, pergunta direto.
+
+**Contrato de retorno.** Ao parar, por qualquer motivo, devolver só este bloco, sem narrativa da implementação:
 
 ```text
 status: Concluído | Bloqueado | Precisa de decisão
@@ -81,21 +114,9 @@ pergunta: <a decisão pedida, com as opções> (só com Precisa de decisão)
 motivo: <o que impede concluir> (só com Bloqueado)
 ```
 
-`Concluído` e `Bloqueado` seguem o Passo 7: plano atualizado e commitado na branch. Com `Precisa de decisão`, o `**Status:**` fica `Em andamento`, e o que já foi feito vai num commit na branch, ou nenhum, se a pergunta veio antes do código.
+`Concluído` e `Bloqueado` seguem o Passo 7: plano atualizado e commitado na branch. Com `Precisa de decisão`, o `**Status:**` não muda, e o que já foi feito vai num commit na branch, com o plano junto, ou não há commit, se a pergunta veio antes do código.
 
-**O orquestrador decide pelo retorno, sem ler o código.** Ele confere o que o retorno afirma com comandos que não abrem a implementação: `git log -1 --format=%h` igual ao `commit`, `git status --porcelain` sem arquivo rastreado modificado e o `**Status:**` da tarefa no plano igual ao `status`. Divergência é PARE: mostrar ao usuário e não encadear a review. Com tudo conferido, mostrar ao usuário o retorno e o `git diff --stat <base>...task/PLAN-XXX-T-XX`, que é o que ele tem para confiar sem abrir o diff, e seguir:
-
-- `Concluído`: Passo 8
-- `Bloqueado`: parar, sem review, com o `motivo` no chat
-- `Precisa de decisão`: perguntar ao usuário e, com a resposta, despachar um implementador novo com ela no payload. O orquestrador não responde no lugar do usuário
-
-Se o código precisa de leitura para decidir, a decisão é do verificador (Passo 8) ou do usuário, não do orquestrador.
-
-**Fallback — sem sub-agente.** Sem capacidade de sub-agente no ambiente, implementar inline os Passos 5 a 7 e **avisar no chat que o contexto da implementação não foi isolado**: ela fica toda neste contexto, e o verificador continua sendo o que separa autor de revisão.
-
-Daqui até o fim do Passo 7, as instruções são do implementador.
-
-Implementar o comportamento que a tarefa promete — os `CA-XX` de `Valida:` e os critérios de aceite. Onde o código mora segue as convenções do repositório e não precisa de justificativa. O que precisa é `**Portas de mão única:**`: tocar migration, contrato público, schema ou configuração de permissão que a tarefa não declara exige parar e confirmar com o usuário antes — porta de mão única não declarada é finding no review, e o reviewer vai encontrar.
+Implementar o comportamento que a tarefa promete — os `CA-XX` de `Valida:` e os critérios de aceite. Onde o código mora segue as convenções do repositório e não precisa de justificativa. O que precisa é `**Portas de mão única:**`: tocar migration, contrato público, schema ou configuração de permissão que a tarefa não declara exige parar e confirmar com o usuário antes (pelo implementador, devolvendo `Precisa de decisão`) — porta de mão única não declarada é finding no review, e o reviewer vai encontrar.
 
 Respeitar as decisões de `Decisões base:` mesmo quando houver abordagem que pareça melhor. Se a decisão parecer errada, é caso de ADR novo via `architect-leanwork`, não de divergir na implementação.
 
@@ -111,7 +132,7 @@ Rodar o typecheck/build do projeto antes de rodar a suíte — erro de tipo não
 - Traça a um `CA-XX` ou a um critério da tarefa. Teste sem âncora, ou que exercita a biblioteca em vez do comportamento, sai
 - Confere o estado resultante, não a contagem de chamadas de um spy, quando o critério fala de estado
 - Controle de interface: o teste faz o gesto (clica, preenche, envia) e confere o que a tela mostra depois; rótulo presente no markup não prova que funciona
-- Nunca enfraquecer, pular ou apagar teste para fechar o verde. Teste errado de verdade vira pergunta ao usuário
+- Nunca enfraquecer, pular ou apagar teste para fechar o verde. Teste errado de verdade vira pergunta ao usuário (pelo implementador, `Precisa de decisão`)
 
 **Conferência das fronteiras.** Para cada limite da linha `*Fronteiras:*` da tarefa, trocar a constante ou o operador no código novo e ver o teste daquele limite quebrar. Sempre no scratch isolado, nunca na árvore do usuário: passos 1, 2, 3, 4, 5 e 6 de `${CLAUDE_PLUGIN_ROOT}/skills/reviewer-leanwork/references/discrimination-sensor.md`, uma troca por fronteira. Teste que não quebra é reforçado antes do commit. É o sensor da review em miniatura, restrito ao que o plano declarou: o verificador continua rodando o dele.
 
@@ -122,8 +143,8 @@ Rodar o typecheck/build do projeto antes de rodar a suíte — erro de tipo não
 Se os critérios de aceite estão todos atendidos e os testes passam:
 
 1. Conferir cada item de `Critério de aceite (testável)` contra a implementação e a Definition of Done do `CLAUDE.md`, quando houver
-2. Atualizar o campo `**Status:**` para `Concluído`
-3. Commitar na branch da tarefa o código, os testes e o plano. `git add` arquivo por arquivo, só o que a tarefa tocou — nunca `git add -A` ou `git add .`, que levam para o diff qualquer não rastreado que estava na árvore. A mensagem termina com o trailer `Refs:` — a `T-XX` e os `CA-XX` de `Valida:` (convenção em `templates/id-conventions.md`, seção "Trailer de commit") — e passa pelo gate antes do commit:
+2. Atualizar o campo `**Status:**` para `Concluído`. Na correção de review bloqueada, a tarefa continua `Bloqueado`: quem tira o bloqueio é o round seguinte sem `Bloqueante` (`/leanwork-review`, Passo 6)
+3. Commitar na branch da tarefa o código, os testes e o plano. `git add` arquivo por arquivo, só o que a tarefa tocou — nunca `git add -A` ou `git add .`, que levam para o diff qualquer não rastreado que estava na árvore. A mensagem termina com o trailer `Refs:` — a `T-XX` e os `CA-XX` de `Valida:` (convenção em `templates/id-conventions.md`, seção "Trailer de commit") — e passa pelo gate antes do commit. Na correção de findings, o corpo lista os `R-XX` corrigidos com o relatório: `Corrige R-01, R-02 (REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD)`:
 
 ```bash
 python "${CLAUDE_PLUGIN_ROOT}/scripts/check_commit.py" --message "<mensagem>" --plan docs/plans/PLAN-XXX-nome.md
