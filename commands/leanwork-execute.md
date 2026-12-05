@@ -76,15 +76,17 @@ Antes de despachar, guardar o commit atual da branch (`git log -1 --format=%h`).
 
 **O orquestrador decide pelo retorno, sem ler o código.** Ele confere o que o retorno afirma com comandos que não abrem a implementação:
 
-- **Commit:** com hash, `git log -1 --format=%h` igual a ele. Com `nenhum`, o commit guardado antes do despacho
-- **Árvore:** `git status --porcelain` sem arquivo rastreado modificado. A exceção é o plano com `commit: nenhum`, porque a marcação `Em andamento` do Passo 4 ainda não tem commit
+- **Commit:** com hash, `git log -1 --format=%h` igual a ele. `nenhum` só vale com `Precisa de decisão`, e aí o HEAD é o commit guardado antes do despacho. `Concluído` ou `Bloqueado` com `commit: nenhum` contradiz o Passo 7 e é divergência
+- **Árvore:** `git status --porcelain` sem arquivo rastreado modificado. A exceção é o plano com `Precisa de decisão` e `commit: nenhum`, porque a marcação `Em andamento` do Passo 4 ainda não tem commit
 - **Plano:** o `**Status:**` da tarefa é o esperado para o retorno:
 
-| Retorno | Tarefa nova ou correção de `Importante` | Correção de review bloqueada |
-|---|---|---|
-| `Concluído` | `Concluído` | `Bloqueado` (quem o tira é o round seguinte) |
-| `Bloqueado` | `Bloqueado` | `Bloqueado` |
-| `Precisa de decisão` | `Em andamento` | `Bloqueado` |
+| Retorno | Tarefa nova | Correção de review bloqueada | Correção de `Importante` |
+|---|---|---|---|
+| `Concluído` | `Concluído` | `Bloqueado` (quem o tira é o round seguinte) | `Concluído` |
+| `Bloqueado` | `Bloqueado` | `Bloqueado` | `Bloqueado` |
+| `Precisa de decisão` | `Em andamento` | `Bloqueado` | `Concluído` |
+
+Com `Precisa de decisão`, o esperado é sempre o `**Status:**` que o plano tinha no despacho.
 
 Divergência é PARE: mostrar ao usuário e não encadear a review. Com tudo conferido, mostrar ao usuário o retorno e o `git diff --stat <base>...task/PLAN-XXX-T-XX`, que é o que ele tem para confiar sem abrir o diff, e seguir:
 
