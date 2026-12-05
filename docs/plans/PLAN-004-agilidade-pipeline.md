@@ -465,9 +465,12 @@ O piloto nomeia os relatórios com o plano (`REVIEW-PLAN-002-T-07-2026-12-01.md`
 **Descrição:**
 Pedido do usuário (2026-12-03): "ao final quando integrarmos na main quero que limpe os planos". Antes do merge, confirmar com o usuário o escopo da limpeza — tirar os planos de execução do repositório, ou só os dados do piloto deles — e aplicar. Depois, integrar a branch na `main` pelo fluxo de PR do repositório, com a tag da versão.
 
+Antes do merge, a linha "Branch de integração" do `CLAUDE.md` da raiz volta a declarar `main`. *(Acrescentado por decisão do usuário, 2026-12-05: "Ok para os 2".)*
+
 **Critério de aceite (testável):**
 - O escopo da limpeza está confirmado pelo usuário, com a fala dele, antes de qualquer remoção
 - A `main` não tem o que o usuário pediu para limpar
+- O `CLAUDE.md` da raiz na `main` declara `main` como branch de integração
 - `selftest.py` e `claude plugin validate .` passam na `main`
 
 **Testes a escrever:**
