@@ -339,11 +339,15 @@ Só se T-02 e T-09 confirmarem que implementador e verificador rodam em contexto
 
 `/leanwork-execute T-03..T-07` ou `/leanwork-execute --continuo` executa as tarefas elegíveis em ordem, uma de cada vez, cada uma com implementador e verificador novos. O orquestrador guarda uma linha por tarefa (`T-XX — veredicto — rounds — relatório`), sem orçamento de N tarefas e sem `/clear` obrigatório. **Pausa e pergunta** sempre que a decisão for do usuário: `Bloqueante` depois do round 3 (T-06), `Precisa de decisão` do implementador, ponto de validação humana do plano, porta de mão única não declarada, conflito de merge e suíte vermelha na base. Pausa não é fim: respondida a pergunta, o modo contínuo segue de onde parou. A retomada em sessão nova não precisa de memória: `status.py` reconstrói o estado do plano e do git.
 
+Para o contexto principal guardar só a linha por tarefa, o verificador grava o relatório em `docs/reviews/` e devolve só veredicto, contagem por severidade e caminho, como decidido no ponto de validação antes da T-09 (seção 3). O Passo 4 do execute passa a excetuar a retomada de review bloqueada, que continua `Bloqueado`, como a tabela de status do Passo 5 (T-09) espera. *(Acrescentado por decisão do usuário, 2026-12-05: "ok, acrescente".)*
+
 **Critério de aceite (testável):**
 - O comando aceita intervalo e `--continuo`, e sem eles executa uma tarefa só, como hoje
 - As seis condições de pausa estão listadas no comando, com a regra de que o orquestrador nunca toma decisão do usuário para não interromper o modo
 - O resumo por tarefa tem formato fixo de uma linha
 - Depois da resposta do usuário numa pausa, o modo segue para a próxima tarefa elegível sem nova invocação
+- `/leanwork-review` descreve o verificador gravando o relatório em `docs/reviews/` e devolvendo só veredicto, contagem por severidade e caminho; o orquestrador valida o arquivo pelo gate e não recebe os findings no retorno
+- O Passo 4 de `/leanwork-execute` só marca `Em andamento` em branch nova; na retomada de review bloqueada, o `**Status:**` continua `Bloqueado`
 
 **Testes a escrever:**
 - *Não aplicável* — instrução em markdown.
