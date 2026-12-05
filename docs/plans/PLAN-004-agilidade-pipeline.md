@@ -359,13 +359,16 @@ Para o contexto principal guardar só a linha por tarefa, o verificador grava o 
 - **Status:** Pendente
 - **Complexidade:** Baixa
 - **Depende de:** T-10
-- **Portas de mão única:** permissão — `allowed-tools` de `/leanwork-execute` e `/leanwork-review` passam a incluir `git commit`
+- **Portas de mão única:** permissão — `allowed-tools` de `/leanwork-execute` e `/leanwork-review` passam a incluir `git commit`; `allowed-tools` de `reviewer-leanwork` passa a incluir `Write(docs/reviews/**)`
 
 **Descrição:**
 O piloto tem dois a quatro commits por round (review, correções, conclusão), cada um com prompt de permissão. O commit numa branch `task/*` é local e se desfaz trivialmente: entra no `allowed-tools`. O `git merge` continua fora: é o ponto em que o usuário vê o veredicto antes de a tarefa entrar na base. Sai também a confirmação do Passo 6 da review antes de marcar `Bloqueado` no plano.
 
+Desde a T-10, o verificador cria o relatório em `docs/reviews/`, e o `allowed-tools` de `skills/reviewer-leanwork/SKILL.md` só tem `Edit(docs/reviews/**)`: entra `Write(docs/reviews/**)`, restrito à mesma pasta. *(Acrescentado por decisão do usuário, 2026-12-05: "Pode fazer conforme recomendação"; origem: notas da `REVIEW-PLAN-004-T-10-2026-12-05`.)*
+
 **Critério de aceite (testável):**
 - `git commit` está no `allowed-tools` dos dois comandos e `git merge` não está
+- `Write(docs/reviews/**)` está no `allowed-tools` de `reviewer-leanwork`, sem `Write` mais largo
 - O texto que justificava manter `git commit` fora foi removido dos dois comandos
 - O Passo 6 da review não pede confirmação para marcar `Bloqueado`
 
@@ -410,11 +413,12 @@ Só nos arquivos do ciclo: `leanwork-execute.md`, `leanwork-review.md`, `reviewe
 - **Portas de mão única:** nenhuma
 
 **Descrição:**
-Rodar `review_stats.py` no piloto sobre as tarefas executadas com o fluxo novo e registrar antes e depois no `CHANGELOG.md`: rounds por tarefa, bloqueio no round 1, tarefas com três rounds ou mais, tempo entre implementação e integração e bugs reais achados no round 1. Atualizar `README.md`, `REFERENCES.md` (crédito à ideia do teto de rounds do TLC e o que se manteve diferente: três rounds e o sensor) e `plugin.json`. Decidir o número da versão: 3.0.0 se alguma mudança quebrar artefato existente, 2.4.0 se não.
+Rodar `review_stats.py` no piloto sobre as tarefas executadas com o fluxo novo e registrar antes e depois no `CHANGELOG.md`: rounds por tarefa, bloqueio no round 1, tarefas com três rounds ou mais, tempo entre implementação e integração e bugs reais achados no round 1. Atualizar `README.md`, `REFERENCES.md` (crédito à ideia do teto de rounds do TLC e o que se manteve diferente: três rounds e o sensor), `site/index.html` e `plugin.json`. O README e o site ainda descrevem o contrato anterior à T-10, em que o contexto principal transcreve o veredicto. *(`site/index.html` acrescentado por decisão do usuário, 2026-12-05: "Pode fazer conforme recomendação"; origem: notas da `REVIEW-PLAN-004-T-10-2026-12-05`.)* Decidir o número da versão: 3.0.0 se alguma mudança quebrar artefato existente, 2.4.0 se não.
 
 **Critério de aceite (testável):**
 - `CHANGELOG.md` tem a tabela antes e depois, com a saída do `review_stats.py`
 - `REFERENCES.md` credita a adaptação e registra a divergência sobre o sensor
+- `README.md` e `site/index.html` descrevem o verificador gravando o relatório e o modo contínuo da T-10
 - `claude plugin validate .` e `selftest.py` passam
 
 **Testes a escrever:**
@@ -481,6 +485,6 @@ Pedido do usuário (2026-12-03): "ao final quando integrarmos na main quero que 
 - [x] Manter o sensor por mutação ou seguir o TLC — *responsável: Michel* — decidido em 2026-12-03: manter
 - [x] Teto de dois rounds, ou três — *responsável: Michel* — decidido em 2026-12-03: três
 - [x] Quando fazer `/clear` no modo contínuo — *responsável: Michel* — decidido em 2026-12-03: a cada rodada, salvo se implementação e review rodarem em contextos limpos com o principal enxuto
-- [ ] `site/index.html:258` ainda descreve o contrato anterior ("só transcreve o veredicto que volta") e não está em nenhuma tarefa — *responsável: Michel* — recomendação: incluir na T-13, junto com `README.md`, `REFERENCES.md` e `CHANGELOG.md`. Origem: notas da `REVIEW-PLAN-004-T-10-2026-12-05`
-- [ ] `skills/reviewer-leanwork/SKILL.md` declara `allowed-tools: Edit(docs/reviews/**)`, mas desde a T-10 o verificador cria o relatório, o que pede `Write` — *responsável: Michel* — recomendação: tratar na T-11, que já declara porta de mão única de permissão, acrescentando a mudança à porta dela. Origem: notas da `REVIEW-PLAN-004-T-10-2026-12-05`
-- [ ] As branches `task/PLAN-004-T-XX` nascem de `improvement/agilidade-pipeline`, mas, sem `CLAUDE.md` na raiz, a convenção (`id-conventions.md`, "Branch de tarefa") apontaria para a `main` — *responsável: Michel* — recomendação: criar o `CLAUDE.md` da raiz via `context-leanwork`, declarando a branch de integração e a convenção de saída dos scripts sugerida nas reviews da T-07
+- [x] `site/index.html:258` ainda descreve o contrato anterior ("só transcreve o veredicto que volta") e não está em nenhuma tarefa — *responsável: Michel* — decidido em 2026-12-05 ("Pode fazer conforme recomendação"): entra na T-13, junto com `README.md`, `REFERENCES.md` e `CHANGELOG.md`. Origem: notas da `REVIEW-PLAN-004-T-10-2026-12-05`
+- [x] `skills/reviewer-leanwork/SKILL.md` declara `allowed-tools: Edit(docs/reviews/**)`, mas desde a T-10 o verificador cria o relatório, o que pede `Write` — *responsável: Michel* — decidido em 2026-12-05 ("Pode fazer conforme recomendação"): entra na T-11, acrescentada à porta de mão única de permissão dela. Origem: notas da `REVIEW-PLAN-004-T-10-2026-12-05`
+- [x] As branches `task/PLAN-004-T-XX` nascem de `improvement/agilidade-pipeline`, mas, sem `CLAUDE.md` na raiz, a convenção (`id-conventions.md`, "Branch de tarefa") apontaria para a `main` — *responsável: Michel* — decidido em 2026-12-05 ("Pode fazer conforme recomendação"): criar o `CLAUDE.md` da raiz via `context-leanwork`, declarando a branch de integração e a convenção de saída dos scripts sugerida nas reviews da T-07
