@@ -73,6 +73,7 @@ O plano ataca a convergência: fronteiras declaradas antes de implementar, round
 > - **(c) Pergunta ao usuário — não pode, textual:** `AskUserQuestion` é removido do sub-agente "even when listed in the `tools` field". Prompts de permissão chegam ao usuário: no primeiro plano, "Permission prompts are passed through to you"; em segundo plano, aparecem na sessão principal com o nome do sub-agente. Logo, decisão de produto volta como `Precisa de decisão` e o orquestrador pergunta, como T-09 já previa.
 > - **(a) Aninhamento — permitido até três níveis (resumo):** o limite muda por `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, e com `1` o aninhamento some. O desenho não depende dele: o orquestrador despacha implementador e verificador, os dois a partir do contexto principal.
 > - **Consequência para T-09 e T-10:** o que o sub-agente devolve entra inteiro no contexto principal. Hoje o verificador devolve os findings completos e o orquestrador escreve o relatório. Para o principal ficar enxuto, o verificador passa a gravar o relatório em `docs/reviews/` e devolver só veredicto, contagem por severidade e caminho; o implementador devolve só o retorno curto. Sub-agente despachado pelo principal começa em segundo plano por padrão (resumo); o execute o despacha em primeiro plano, porque o passo seguinte depende do retorno.
+> - **Decisão (usuário, 2026-12-05: "aprovo"), no ponto de validação antes da T-09:** a documentação não contraria as premissas, e o desenho acima vale: o verificador grava o relatório em `docs/reviews/` e devolve só veredicto, contagem por severidade e caminho; o implementador devolve o retorno curto; os dois rodam em primeiro plano.
 
 Decisões já tomadas (não reabrir sem passar pelo ponto de validação humana correspondente):
 
@@ -467,7 +468,7 @@ Pedido do usuário (2026-12-03): "ao final quando integrarmos na main quero que 
 ## 8. Pontos de validação humana *(obrigatória)*
 
 - [x] Após **Fase 1** — rodar as próximas tarefas do piloto com a Fase 1 instalada, comparar pelo `review_stats.py` e decidir se a Fase 2 começa *(2026-12-05: Fase 2 aprovada; medição na seção 3)*
-- [ ] Antes de **T-09** — revisar o resultado de T-02; se a documentação contrariar as premissas, decidir o desenho do modo contínuo
+- [x] Antes de **T-09** — revisar o resultado de T-02; se a documentação contrariar as premissas, decidir o desenho do modo contínuo *(2026-12-05: premissas confirmadas; desenho aprovado na seção 3)*
 - [ ] Antes de **T-13** — conferir no piloto que os bugs reais do round 1 continuam aparecendo com a severidade calibrada
 - [ ] Antes de **T-15** — confirmar o escopo da limpeza dos planos e autorizar a integração na `main`
 
