@@ -1,7 +1,7 @@
 ---
 description: Executa uma tarefa do plano SDD numa branch própria, carregando o contexto declarado (RN/CA/ADR/UI), e encadeia a review num sub-agente; sem Bloqueante, integra a branch na base.
 argument-hint: [T-XX | T-XX..T-YY | --continuo — opcional; se omitido, pega a próxima tarefa elegível]
-allowed-tools: Read, Glob, Grep, Bash(python:*), Bash(git status:*), Bash(git branch:*), Bash(git switch:*), Bash(git diff:*), Bash(git log:*), Bash(git symbolic-ref:*), Bash(git add:*), Edit(docs/reviews/**), Agent
+allowed-tools: Read, Glob, Grep, Bash(python:*), Bash(git status:*), Bash(git branch:*), Bash(git switch:*), Bash(git diff:*), Bash(git log:*), Bash(git symbolic-ref:*), Bash(git add:*), Bash(git commit:*), Edit(docs/reviews/**), Agent
 ---
 
 # Executar tarefa do plano SDD
@@ -75,7 +75,7 @@ O orquestrador acrescenta ao payload duas coisas, e só elas:
 - os caminhos dos `CLAUDE.md` de módulo lidos no Passo 2 e a linha `Catálogo:`, quando houver. Antes da implementação não há diff, e o script só acha o da raiz
 - a decisão do usuário que respondeu um `Precisa de decisão`, com a pergunta e a fala dele nas palavras que ele usou
 
-Antes de despachar, guardar o commit atual da branch (`git log -1 --format=%h`). Despachar em **primeiro plano**, porque o passo seguinte depende do retorno. Os prompts de permissão do implementador, como o do `git commit`, chegam ao usuário normalmente.
+Antes de despachar, guardar o commit atual da branch (`git log -1 --format=%h`). Despachar em **primeiro plano**, porque o passo seguinte depende do retorno. Os prompts de permissão do implementador chegam ao usuário normalmente.
 
 **O orquestrador decide pelo retorno, sem ler o código.** Ele confere o que o retorno afirma com comandos que não abrem a implementação:
 
@@ -155,7 +155,7 @@ Se os critérios de aceite estão todos atendidos e os testes passam:
 python "${CLAUDE_PLUGIN_ROOT}/scripts/check_commit.py" --message "<mensagem>" --plan docs/plans/PLAN-XXX-nome.md
 ```
 
-O comando não pergunta antes de commitar, porque o commit é local e fica numa branch que só esta tarefa usa. Mas `git commit` fica de fora do `allowed-tools` de propósito: a confirmação de permissão do Claude Code é o ponto em que o usuário vê a mensagem. O plano não guarda data nem hash: a trilha de quando e onde a tarefa mudou é o `git log`.
+O commit não pede confirmação: é local, numa branch que só esta tarefa usa, e se desfaz trivialmente. O plano não guarda data nem hash: a trilha de quando e onde a tarefa mudou é o `git log`.
 
 Se **não** for possível concluir, usar `Status: Bloqueado`, registrar o motivo no campo `**Bloqueio:**` da tarefa, commitar o estado na branch e parar — sem review. Tarefa parcialmente feita marcada como `Concluído` é a inconsistência que o `/leanwork-trace` foi feito para achar — não criar uma de propósito.
 
@@ -197,7 +197,7 @@ O caminho é o do relatório do último round. Tarefa que o implementador devolv
 5. Conflito no merge de integração (`/leanwork-review`, Passo 7)
 6. Suíte vermelha na base. Antes da primeira tarefa e depois de cada integração, rodar na base o comando de testes do projeto e guardar só o resultado (exit e linha de resumo): vermelho pausa, porque a próxima branch nasceria de uma base quebrada. O comando é o que o `CLAUDE.md` declarar ou, sem declaração, o que o implementador informou em `testes:`. Sem nenhum dos dois (projeto sem suíte), não há pausa, e o fim do modo avisa que a base não foi conferida
 
-O orquestrador nunca toma no lugar do usuário uma decisão dessas, nem para não interromper o modo. Os PARE já previstos (gate com exit diferente de zero, árvore suja, divergência no retorno do implementador, relatório reprovado no gate) também pausam. Prompt de permissão (`git commit`, `git merge`) não é pausa do modo: chega ao usuário como numa invocação avulsa.
+O orquestrador nunca toma no lugar do usuário uma decisão dessas, nem para não interromper o modo. Os PARE já previstos (gate com exit diferente de zero, árvore suja, divergência no retorno do implementador, relatório reprovado no gate) também pausam. Prompt de permissão (`git merge`) não é pausa do modo: chega ao usuário como numa invocação avulsa.
 
 **Pausa não é fim.** Respondida a pergunta, aplicar a resposta (despachar o implementador com a decisão, rodar o round extra pedido, registrar a aceitação no relatório, deixar a tarefa `Bloqueado` com a tarefa nova apontada) e seguir para a próxima tarefa elegível, sem nova invocação. Depois de um conflito de merge, a tarefa fica fora da seleção até o usuário resolvê-lo e integrá-la: o conflito não se resolve no modo.
 
