@@ -1,7 +1,7 @@
 ---
 description: Revisa implementação contra plano + PRD + arquitetura num sub-agente. Gera relatório REVIEW-{PLAN-XXX}-{T-XX} com findings R-XX e, sem Bloqueante, integra a branch da tarefa na base.
 argument-hint: [T-XX e/ou path do diff/PR, opcional]
-allowed-tools: Read, Glob, Grep, Edit(docs/reviews/**), Bash(python:*), Bash(git status:*), Bash(git branch:*), Bash(git switch:*), Bash(git diff:*), Bash(git log:*), Bash(git symbolic-ref:*), Bash(git add:*), Agent
+allowed-tools: Read, Glob, Grep, Edit(docs/reviews/**), Bash(python:*), Bash(git status:*), Bash(git branch:*), Bash(git switch:*), Bash(git diff:*), Bash(git log:*), Bash(git symbolic-ref:*), Bash(git add:*), Bash(git commit:*), Agent
 ---
 
 # Review de Implementação SDD
@@ -123,7 +123,7 @@ O review só existe para o resto do pipeline se o plano souber dele. Se houver *
 1. Mudar o campo `**Status:**` da `T-XX` no plano para `Bloqueado`
 2. Preencher o campo `**Bloqueio:**` da tarefa com a referência ao relatório e aos findings que bloquearam — ex.: `R-01, R-03 (REVIEW-PLAN-001-T-04-2026-06-15)`. Os `R-XX` saem dos títulos dos findings `Bloqueante` no relatório (busca pelos títulos, sem ler o corpo), não do retorno do verificador
 
-Confirmar com o usuário antes de editar o plano, e avisar se a tarefa estava marcada como `Concluído`: essa é a inconsistência entre estado declarado e estado validado que o `/leanwork-trace` reporta como grave.
+Sem pedir confirmação para editar o plano. Se a tarefa estava marcada como `Concluído`, avisar no chat: essa é a inconsistência entre estado declarado e estado validado que o `/leanwork-trace` reporta como grave.
 
 **Exceção — `Bloqueante` aceito pelo usuário.** No round 3 ou depois, `Bloqueante` que o usuário aceitou como `Importante` ("Teto de três rounds", opção 2) e que está citado na seção "Decisão do usuário" do relatório não bloqueia: a tarefa fica `Concluído`, sem `**Bloqueio:**`. Se algum `Bloqueante` ficou de fora da decisão, a tarefa é `Bloqueado` como acima.
 
@@ -143,7 +143,7 @@ Só com branch de tarefa (Passo 1). Primeiro, commitar na branch o relatório e,
 - **Sem `Bloqueante`** (`Aprovado` ou `Aprovado com ressalvas`, com os `Importante` já tratados): `git switch <base>` e `git merge --no-ff task/PLAN-XXX-T-XX`, com a mensagem `Integra T-XX: <título da tarefa>` e o trailer `Refs: T-XX`. Merge sem conflito → `git branch -d task/PLAN-XXX-T-XX`; o `-d` minúsculo recusa apagar o que não foi integrado, e é essa recusa que se quer
 - **Conflito:** `git merge --abort`, voltar para a branch da tarefa e listar os arquivos em conflito. Não resolver por conta própria — resolução de conflito é código novo que nenhuma review leu
 
-`git merge` e `git commit` ficam fora do `allowed-tools` de propósito: a confirmação de permissão é o último ponto em que o usuário vê o veredicto antes de a tarefa entrar na base. Sem push: publicar é decisão do usuário.
+`git merge` fica fora do `allowed-tools` de propósito: a confirmação de permissão é o último ponto em que o usuário vê o veredicto antes de a tarefa entrar na base. O commit na branch da tarefa não pede confirmação pelo `allowed-tools`: é local e se desfaz trivialmente. Uma regra `ask` para `git commit` nas settings do projeto prevalece (`permission-catalog.md`, "Sombra de prefixo entre baldes"; pergunta 1 da Fase 2.5 do `context-leanwork`), e a liberação vale só até a próxima mensagem do usuário: depois de uma pausa, o commit pode voltar a pedir confirmação. Sem push: publicar é decisão do usuário.
 
 Com a integração feita, a base tem a tarefa `Concluído` e o relatório que a aprovou, e `/leanwork-pipeline` passa a sugerir a próxima.
 

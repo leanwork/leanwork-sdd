@@ -356,7 +356,7 @@ Para o contexto principal guardar só a linha por tarefa, o verificador grava o 
 
 #### T-11 — Menos confirmações por tarefa
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Baixa
 - **Depende de:** T-10
 - **Portas de mão única:** permissão — `allowed-tools` de `/leanwork-execute` e `/leanwork-review` passam a incluir `git commit`; `allowed-tools` de `reviewer-leanwork` passa a incluir `Write(docs/reviews/**)`

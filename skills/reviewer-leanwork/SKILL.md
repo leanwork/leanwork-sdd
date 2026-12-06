@@ -1,7 +1,7 @@
 ---
 name: reviewer-leanwork
 description: Code review de uma tarefa T-XX contra plano, PRD e arquitetura, em cinco eixos (mais interface quando há SPEC-UI), com findings R-XX por severidade e cobertura comprovada por evidência. Use quando pedirem para revisar PR, fazer code review, validar implementação ou fechar a T-XX. Não revisa estilo nem faz threat modeling.
-allowed-tools: Read, Glob, Grep, Edit(docs/reviews/**)
+allowed-tools: Read, Glob, Grep, Write(docs/reviews/**), Edit(docs/reviews/**)
 ---
 
 # Reviewer Leanwork — Code Review Estruturado contra o Pipeline SDD
