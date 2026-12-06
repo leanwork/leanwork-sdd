@@ -388,17 +388,27 @@ Desde a T-10, o verificador cria o relatório em `docs/reviews/`, e o `allowed-t
 #### T-12 — Poda do ciclo execute + review
 
 - **Status:** Pendente
-- **Complexidade:** Média
+- **Complexidade:** Baixa
 - **Depende de:** T-03, T-08, T-11
 - **Portas de mão única:** nenhuma
 
 **Descrição:**
-Só nos arquivos do ciclo: `leanwork-execute.md`, `leanwork-review.md`, `reviewer-leanwork/SKILL.md` e as `references/` dele. Instrução no imperativo, no máximo uma oração de motivo, justificativa longa no `REFERENCES.md`. O bloco de gate repetido ("hook… sem hook… sem execução… sombra de prefixo") vira uma linha que aponta para o README. Sai a sobreposição entre o `SKILL.md` do reviewer e o `review-checklist.md`. As skills de entrevista e planejamento não entram, por decisão.
+Poda conservadora, só com dois cortes nos arquivos do ciclo (`leanwork-execute.md`, `leanwork-review.md`, `reviewer-leanwork/SKILL.md` e as `references/` dele):
+
+1. O bloco de gate repetido ("hook… sem hook… sem execução… sombra de prefixo") fica por extenso no README e vira, nos outros arquivos, uma linha que aponta para lá
+2. Sai a sobreposição entre o `SKILL.md` do reviewer e o `review-checklist.md`: cada trecho repetido fica num dos dois, e o outro aponta para ele
+
+O resto do texto não é reescrito, e nenhuma regra muda: regras pinadas, contratos de retorno, tabelas de status, PARE, exceções, teto de rounds e pausas do modo contínuo ficam como estão. O corpo do commit lista cada trecho removido com o `arquivo:linha` que o mantém. Na review, o verificador aplica o `SKILL.md` e as `references/` do reviewer da base, não os da branch, porque a branch muda o próprio reviewer. As skills de entrevista e planejamento não entram, por decisão. *(Escopo reduzido por decisão do usuário, 2026-12-05: "Quero algo mais conservador". A versão anterior previa reescrever as instruções no imperativo, mover justificativas para o `REFERENCES.md` e uma meta de linhas abaixo das 1.299 da 2.3.0; saiu porque o `selftest.py` não detecta regra apagada de markdown.)*
 
 **Critério de aceite (testável):**
-- O bloco de gate aparece por extenso em um arquivo só
-- As linhas do ciclo ficam abaixo das 1.299 da 2.3.0, com o número registrado
+- O bloco de gate aparece por extenso em um arquivo só, e os demais apontam para ele
+- Cada trecho tirado do `SKILL.md` ou do `review-checklist.md` existe no outro, citado no corpo do commit com `arquivo:linha`
+- Fora desses dois cortes, o diff não altera texto dos arquivos do ciclo
+- As linhas do ciclo antes e depois ficam registradas no corpo do commit, sem meta
 - `selftest.py` passa sem alteração de fixture motivada pela poda
+
+**Riscos / pontos de atenção:**
+- Juntar o bloco de gate pode perder uma variação local (por exemplo, o que fazer com exit diferente de zero em cada comando). Variação que é própria de um passo fica nele, fora da linha que aponta para o README
 
 **Testes a escrever:**
 - *Não aplicável* — instrução em markdown.
