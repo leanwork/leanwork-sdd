@@ -155,7 +155,7 @@ Se os critérios de aceite estão todos atendidos e os testes passam:
 python "${CLAUDE_PLUGIN_ROOT}/scripts/check_commit.py" --message "<mensagem>" --plan docs/plans/PLAN-XXX-nome.md
 ```
 
-O commit não pede confirmação: é local, numa branch que só esta tarefa usa, e se desfaz trivialmente. O plano não guarda data nem hash: a trilha de quando e onde a tarefa mudou é o `git log`.
+O commit não pede confirmação pelo `allowed-tools`: é local, numa branch que só esta tarefa usa, e se desfaz trivialmente. Duas exceções: uma regra `ask` para `git commit` nas settings do projeto prevalece sobre o `allowed-tools` (`permission-catalog.md`, "Sombra de prefixo entre baldes"; é a pergunta 1 da Fase 2.5 do `context-leanwork`), e a liberação vale só até a próxima mensagem do usuário, então depois de uma pausa do modo contínuo, do ponto de validação humana ou de um `Precisa de decisão` o commit pode voltar a pedir confirmação. O plano não guarda data nem hash: a trilha de quando e onde a tarefa mudou é o `git log`.
 
 Se **não** for possível concluir, usar `Status: Bloqueado`, registrar o motivo no campo `**Bloqueio:**` da tarefa, commitar o estado na branch e parar — sem review. Tarefa parcialmente feita marcada como `Concluído` é a inconsistência que o `/leanwork-trace` foi feito para achar — não criar uma de propósito.
 
