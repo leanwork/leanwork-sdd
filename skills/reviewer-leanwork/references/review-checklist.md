@@ -103,14 +103,7 @@ Os testes existem, cobrem o que importa, e passam?
 | Há mock excessivo escondendo problema real? (ex.: mockando a coisa que deveria ser testada) | Importante |
 | Cobertura cai abaixo de threshold do projeto (se houver)? | Importante |
 
-**Evidência ou zero** — as quatro perguntas que decidem se um critério pode ser marcado como coberto:
-
-| Pergunta | Default se "não" |
-|----------|------------------|
-| Cada `CA-XX` marcado como coberto cita `arquivo:linha` **e** reproduz a expressão da asserção? | O critério conta como **não coberto** — nome de teste não é evidência |
-| A asserção verifica o **estado resultante**, e não apenas que um método foi chamado? | **Parcialmente coberto**, com a lacuna escrita no relatório — mock satisfeito prova interação, não resultado |
-| A asserção sobreviveria à implementação errada mais provável? (litmus da asserção rasa) | Se sobrevive, é asserção rasa: finding + critério como **não coberto** |
-| Antes de declarar um critério **ausente**, a busca nos arquivos de teste foi feita e está mostrada no relatório? | Não afirmar ausência — buscar primeiro. Falso negativo ensina o time a desconfiar do review |
+**Evidência ou zero** — as perguntas que decidem se um critério pode ser marcado como coberto estão no `SKILL.md`: seção "Evidência ou zero" e, para a asserção rasa, o litmus do eixo 4.
 
 **Sensor de discriminação** — as perguntas do protocolo de `discrimination-sensor.md`, que responde por execução o que o litmus responde por leitura:
 
@@ -128,7 +121,7 @@ Os testes existem, cobrem o que importa, e passam?
 ### Sinais de problema
 
 - **Teste cobre o teste**: assertions tautológicas como `Assert.Equal(result, result)`. Bloqueante.
-- **Mutante sobrevivente**: o defeito injetado passou pela suíte. Bloqueante quando o ponto realiza uma `RN-XX` ou um `CA-XX` da tarefa, ou o piso de segurança — e o finding aponta a asserção fraca, não a mutação.
+- **Mutante sobrevivente**: severidade na regra pinada 3 e no eixo 4 do `SKILL.md`; as exceções estão em "O que desce para `Importante`", abaixo.
 - **Nome do teste carrega o cenário, a asserção não**: `CA_04_Compra_decrementa_estoque` cujo corpo só verifica `status == 200`. O nome declara intenção, a asserção declara o que foi verificado — quando divergem, vale a asserção. Bloqueante para o `CA-XX` correspondente.
 - **Asserção só de chamada**: `verify(repo.save(x))` / `expect(spy).toHaveBeenCalled()` como única verificação de um CA sobre resultado. Importante.
 - **Teste comentado ou marcado com `Skip` sem justificativa**: Bloqueante. Test com skip precisa de justificativa em comentário (referência a issue, motivo).
@@ -184,8 +177,7 @@ Projeto .NET pode adotar o catálogo de segurança e desempenho em `${CLAUDE_PLU
 
 - **Não comentar formatação** (linter/formatter cobre). Indentação, ponto-e-vírgula, aspas, quebras de linha = não é review.
 - **Não impor preferência pessoal** que não está no `CLAUDE.md`. Se o projeto não declara que prefere `for` a `forEach`, não criticar.
-- **Não rabiscar refactorings amplos** — abrir tarefa nova, não embutir no review.
-- **Não otimizar prematuramente**: performance só vira issue se foi atributo prioritário no PRD/arquitetura ou item adotado do catálogo.
+- Refatoração ampla e performance fora dos atributos prioritários: "Não fazer" da Fase 4 e "O que não incluir", no `SKILL.md`.
 - **Não inventar regras de segurança** que não fazem parte do contexto. Aplicar o piso de segurança (PII, segredos), não OWASP completo a menos que o projeto exija. Catálogo adotado no `CLAUDE.md` conta como exigência do projeto.
 
 ### Quando subir severidade
@@ -198,7 +190,7 @@ Projeto .NET pode adotar o catálogo de segurança e desempenho em `${CLAUDE_PLU
 
 ## Eixo 6 — Conformidade de interface *(apenas quando existe SPEC-UI)*
 
-Aplicável somente a tarefas com o campo `Telas:` preenchido. Se o projeto não tem SPEC-UI ou a tarefa não é de interface, pular o eixo inteiro — não inventar findings de UI onde não há especificação.
+Quando o eixo se aplica: `SKILL.md`, eixo 6. Não inventar findings de UI onde não há especificação.
 
 ### Perguntas-guia
 
@@ -214,7 +206,7 @@ Aplicável somente a tarefas com o campo `Telas:` preenchido. Se o projeto não 
 
 ### Limite deste eixo
 
-O review avalia **estrutura, estados e comportamento**. Não avalia estética.
+A regra está no `SKILL.md`, eixo 6. O detalhe:
 
 **Não levantar como finding:**
 - Escolha de cor, espaçamento, tamanho de fonte, composição visual

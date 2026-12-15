@@ -77,7 +77,9 @@ Python 3.8+, stdlib apenas, contrato uniforme: **exit 0** aprova, **1** reprova 
 
 `validate_plan.py` e `validate_review.py` rodam por hook do plugin (`hooks/hooks.json`): toda gravação em `docs/plans/` ou `docs/reviews/` dispara o validador, e a reprovação volta ao modelo para correção — o gate não depende de o agente lembrar dele. `validate_ids.py` é chamado por `/leanwork-execute` antes de implementar, porque não depende de edição.
 
-**Degradação silenciosa.** Sem hook e sem ferramenta de execução no ambiente, a regra é conferir à mão **e dizer no chat que o gate automático não rodou**. Degradação silenciosa é pior que gate nenhum, porque parece gate: quem lê o resultado confia numa verificação que não aconteceu. Toda skill e comando com gate aplica esta regra e aponta para cá.
+**Gate rodado pelo `Bash`.** Sem o hook (plugin sem hooks, outra ferramenta), ou quando o gate não depende de edição, o comando ou a skill roda o script direto. Se o `Bash` pedir confirmação apesar do `allowed-tools`, é regra mais larga nas settings do usuário (`skills/context-leanwork/references/permission-catalog.md`, "Sombra de prefixo entre baldes"): confirmar ou ajustar, nunca pular a validação.
+
+**Degradação silenciosa.** Sem hook e sem ferramenta de execução no ambiente, a regra é conferir à mão **e dizer no chat que o gate automático não rodou**. Degradação silenciosa é pior que gate nenhum, porque parece gate: quem lê o resultado confia numa verificação que não aconteceu. Toda skill e comando com gate aplica estas duas regras e aponta para cá.
 
 ## Rastreabilidade cruzada
 
