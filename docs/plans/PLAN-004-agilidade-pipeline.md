@@ -387,7 +387,7 @@ Desde a T-10, o verificador cria o relatório em `docs/reviews/`, e o `allowed-t
 
 #### T-12 — Poda do ciclo execute + review
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Baixa
 - **Depende de:** T-03, T-08, T-11
 - **Portas de mão única:** nenhuma
