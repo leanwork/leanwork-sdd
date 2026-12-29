@@ -1,6 +1,6 @@
 ---
 name: planner-leanwork
-description: Quebra um PRD — ou uma mudança pequena, pela trilha rápida — em plano de execução com tarefas T-XX fatiadas por CA-XX, critérios de aceite, testes e rastreabilidade RN/CA/ADR/UI. Use quando pedirem plano de execução, quebrar PRD em tarefas, planejar implementação ou atualizar status de tarefa. Não inclui cronograma, alocação nem horas.
+description: Quebra um PRD — ou uma correção, manutenção ou mudança pequena, pelas trilhas curtas — em plano de execução com tarefas T-XX fatiadas por CA-XX, critérios de aceite, testes e rastreabilidade RN/CA/ADR/UI. Use quando pedirem plano de execução, quebrar PRD em tarefas, planejar implementação ou atualizar status de tarefa. Não inclui cronograma, alocação nem horas.
 allowed-tools: Read, Glob, Grep, Edit(docs/plans/**), Bash(python:*)
 ---
 
@@ -19,6 +19,8 @@ O que não se negocia nesta skill. O restante do texto é orientação; isto é 
 3. Toda tarefa tem critério de aceite testável e `Testes a escrever:`.
 4. O plano consome decisões, não cria: decisão arquitetural nova vira questão em aberto com `bloqueia: T-XX` e sugestão da `architect-leanwork`.
 5. Sem cronograma, datas, alocação de pessoas ou horas.
+6. Cada `CA-XX` de `Valida:` tem a sua prova em `Testes a escrever:`: o que se observa, com o valor concreto, e o nome do teste. Teste não se adia para outra tarefa.
+7. Só o usuário aprova o plano. A linha `**Aprovação:**` leva as palavras dele e nunca é escrita por ele; o `/leanwork-execute` não parte de plano sem ela.
 
 ## Fluxo geral
 
@@ -52,6 +54,9 @@ Cada dimensão abaixo termina **respondida** (pela busca ou pelo usuário) ou ma
 - Ambiente de homologação
 - Quem valida o critério de aceite final (PO, QA, cliente, dev)
 - Costura (seam) de teste: a mais alta possível e a já existente, em vez de uma nova — menos costuras no plano, mais teste sobrevivendo a refactor interno
+- Comandos que rodam cada tipo de teste, o build e o lint — do `CLAUDE.md` (seção Comandos) e dos arquivos de build e CI, nunca supostos. Projeto sem nenhum teste: perguntar que tipos de teste vai ter e com que comando
+
+Esse bloco vira a seção "Padrão de testes" do plano (ver Fase 2).
 
 **Riscos e bloqueios**
 - Código frágil que pode quebrar (legado sem teste, integração crítica)
@@ -93,29 +98,105 @@ Recursos auxiliares:
 
 Manter hierarquia de headings e ordem das seções. Seções não aplicáveis podem ser omitidas, exceto as marcadas como obrigatórias.
 
+### Padrão de testes
+
+Antes de escrever as tarefas, montar a seção "Padrão de testes": por camada, o tipo de teste, a profundidade esperada, onde os testes ficam e o comando. A ordem das fontes é fixa:
+
+1. **O que o projeto documenta** — `CLAUDE.md`, guia de contribuição, limiar de cobertura configurado no runner ou no CI. Quando existe, a profundidade segue isso
+2. **Amostra de 5 a 10 testes existentes** — para estilo, local, framework e tipo. A amostra é **piso, não teto**: o plano nunca pede menos que o projeto já faz na mesma camada, e pode pedir mais
+3. **Padrão forte**, quando não há nada documentado — regra de negócio coberta 1:1 pelos `CA` e por toda borda que o PRD lista; endpoint com caminho feliz, borda e erro; acesso a dados nos caminhos principais e no erro; entidade e configuração só pelo build
+
+A linha `**Fonte:**` cita os arquivos lidos, ou diz "nenhuma; padrão forte". Esta é a régua do "teste fraco" na review: sem ela, cada round decide de novo o que bastava.
+
+### Prova por `CA-XX`
+
+Cada `CA-XX` de `Valida:` ganha, em `Testes a escrever:`, uma linha com três partes:
+
+```
+- *Integration:* CA-03 — cobrança recusada deixa o status "suspensa", nunca "cancelada" — prova: `CA_03_cobranca_recusada_suspende`
+```
+
+- **O que se observa, com o valor concreto.** É a asserção que o teste faz, não o nome do cenário repetido. "Funciona corretamente" não é afirmação; "devolve 422 com a mensagem 'Saldo insuficiente' e o saldo continua 100" é
+- **O nome do teste**, no padrão `CA_XX_descricao` de `templates/id-conventions.md`. É o elo `CA-XX → teste` do `/leanwork-trace`
+- **O tipo**, da tabela do Padrão de testes
+
+O motivo é o gargalo medido no piloto: os rounds extras de review vinham quase todos de asserção faltando, não de bug. Com a afirmação escrita no plano, o implementador sabe o que afirmar antes de escrever o teste, e o reviewer cobra contra ela em vez de contra o próprio julgamento. O `validate_plan.py` exige a linha para cada `CA` de `Valida:`.
+
+### Teste não se adia
+
+Toda tarefa que cria ou muda uma camada com teste no Padrão de testes escreve esses testes ali mesmo. "Testado na T-05" não justifica `Não aplicável`: é código que fica sem verificação até outra tarefa, e o review desta não tem o que conferir. Quando a tarefa não consegue testar o que cria (o endpoint que só roda depois do registro no módulo), a fronteira está errada. Corrigir de um dos dois jeitos, o que deixar a tarefa mais coesa:
+
+- **Para frente** — os testes vão para a primeira tarefa em que passam a rodar, e o código vai junto
+- **Para trás** — a dependência entra nesta tarefa, que fica testável sozinha
+
+O `validate_plan.py` avisa quando `Testes a escrever` aponta para outra tarefa.
+
+### `Reaproveita:` *(opcional)*
+
+Quando o código já tem um arquivo cujo padrão a tarefa segue (o handler vizinho, o teste de integração do mesmo módulo), citá-lo em `Reaproveita:`. Poupa exploração na execução. Vem da leitura do repositório, igual à seção 2.5 da proposta arquitetural, e caminho que não existe gera aviso.
+
+### Tentar quebrar o plano *(só com porta de mão única)*
+
+Se alguma tarefa declara `**Portas de mão única:**` diferente de nenhuma, depois do gate e antes de apresentar, despachar um sub-agente read-only com o plano, o PRD e a proposta arquitetural, **sem** a conversa da entrevista, e esta instrução:
+
+> Aprovado e executado como está, onde este plano causa dano difícil de reverter? Procure dado perdido ou duplicado, falha no meio de uma migração, concorrência, repetição de chamada externa, contrato quebrado para quem já consome e suposição sobre sistema externo que ninguém verificou. Devolva no máximo cinco cenários concretos, cada um com a `T-XX` afetada. Sem cenário concreto, devolva nenhum.
+
+Cada cenário vira ajuste no plano (critério de aceite ou teste) ou questão em aberto com `bloqueia: T-XX`; regra de negócio nova é lacuna do PRD, não do plano. Contar ao usuário o que foi achado e o que mudou, e passar o gate de novo. Sem sub-agente, pular e dizer que não rodou.
+
+Sem porta de mão única, pular.
+
+### Impacto *(Correção, Rápida e Evolução)*
+
+Antes de escrever as tarefas, rodar `python "${CLAUDE_PLUGIN_ROOT}/scripts/trace.py" --impact <alvo>` para cada regra que muda e cada arquivo central da mudança. A seção "Impacto" do plano separa:
+
+- **Comprovado** — as regras, os testes e as tarefas que o script devolveu e que a mudança pode quebrar, com o que se espera de cada um: continua igual, ou muda por causa de qual `RN`
+- **Suspeita** — o que a leitura do código sugere e nenhum elo registra (dado compartilhado, integração, chamada indireta), com `arquivo:linha`
+
+Regra de outro PRD afetada entra na tarefa como `PRD-003/RN-82`. Se ela precisa mudar, o PRD dela é atualizado e aprovado antes. Tarefa aberta em outro plano que cita a regra trocada é listada para o usuário: ela vai ser reprovada pelo gate até ser atualizada.
+
 ### Gate — validar o plano antes de apresentar
 
 O hook do plugin roda `validate_plan.py` a cada gravação em `docs/plans/` e devolve os `ERROR`: corrigir até passar, nunca apresentar plano reprovado; `WARN` é sinal para decidir, não reprovação.
 Sem o hook (plugin sem hooks, outra ferramenta), rodar `python "${CLAUDE_PLUGIN_ROOT}/scripts/validate_plan.py" docs/plans/PLAN-XXX-nome.md` — exit diferente de zero interrompe a entrega. Se o `Bash` pedir confirmação apesar do `allowed-tools`, é regra mais larga nas settings do usuário (`permission-catalog.md`, "Sombra de prefixo entre baldes"): confirmar ou ajustar, nunca pular a validação.
 Sem execução de código, conferir à mão e dizer no chat que o plano não passou pelo gate automático (ver README, "Degradação silenciosa").
 
-## Trilha rápida
+O mesmo gate confere que cada seta do mapa de dependências é um `Depende de:` e vice-versa. O mapa é desenhado para leitura e o campo é escrito para o executor; quando os dois divergem, um deles mente.
 
-Mudança pequena e reversível não precisa de PRD nem de plano completo. A trilha rápida reaproveita o formato de plano — **um plano de uma tarefa**, sem PRD, com os cenários `CA-XX` escritos em Gherkin dentro da própria tarefa — para que `/leanwork-execute`, `/leanwork-review` e os gates funcionem sem fluxo paralelo. Template em `references/plan-template-quick.md`.
+### Apresentar e parar
 
-**Critério de entrada (os dois, sem matriz de dimensionamento):**
+Com o gate verde, apresentar o plano **e parar**: depois da aprovação do PRD, este é o segundo ponto em que o usuário decide. A apresentação abre pelo que ele precisa conferir: o Padrão de testes (que vira régua da review), as portas de mão única e o que o sub-agente adversarial achou. Quando o usuário aprovar, escrever `**Aprovação:** AAAA-MM-DD — usuário: "as palavras dele"` e mudar o Status do plano para `Aprovado`. Aprovação que o usuário não deu nunca se escreve. Mudança pedida na apresentação volta ao gate antes de nova apresentação.
 
-- Menos de ~3 arquivos tocados
-- Nenhuma **porta de mão única** — migration, contrato público, schema, configuração de permissão. O que é caro de reverter vai pelo fluxo completo, por menor que seja o diff
+## Trilhas curtas
 
-**Formato:** cabeçalho com `**PRD de referência:** nenhum — trilha rápida`, uma seção curta de motivo e uma única tarefa `T-01`, com `**Valida:**` citando os `CA-XX` definidos no bloco `**Cenários:**` da própria tarefa. Sem fases, mapa, rollback ou pontos de validação humana além do que a mudança pedir. O review continua obrigatório: a trilha encurta o planejamento, não a verificação.
+Manutenção, Correção e Rápida usam **um plano de uma tarefa** (`references/plan-template-quick.md`), para que `/leanwork-execute`, `/leanwork-review` e os gates funcionem sem fluxo paralelo. O cabeçalho diz qual é, em `**Tipo:**`. A triagem está no `/leanwork-pipeline`; chamada direto, esta skill a aplica antes de gerar.
 
-**Regra de saída:** se durante a execução a mudança crescer além do critério — mais arquivos, uma porta de mão única que não estava prevista, um segundo comportamento —, a tarefa vira `Bloqueado` com o motivo em `**Bloqueio:**` e o fluxo completo assume (PRD → plano). Não acrescentar uma `T-02` ao plano de trilha rápida: o gate reprova, e a reprovação é o sinal de que a mudança não cabe nela.
+| Tipo | Quando | O que a tarefa traz |
+|---|---|---|
+| **Manutenção** | Nada muda para o usuário | `Comportamento preservado:` com o comando e os testes que provam isso. Sem `RN`/`CA` |
+| **Correção** | O código descumpre uma regra escrita | `Sintoma:`, a regra violada em `Implementa:`/`Valida:` e a linha `prova:` do teste que falha antes. `Causa:`, `Origem:` e `Falhou antes:` nascem `pendente` e o `/leanwork-execute` preenche |
+| **Rápida** | Um comportamento pequeno muda | A `RN`/`CA` já atualizada no PRD |
+
+**Critério de entrada, igual para as três:** um comportamento só (ou nenhum, na Manutenção) e nenhuma **porta de mão única** — migration, contrato público, schema, configuração de permissão. O critério é risco, não contagem de arquivos: atualizar um pacote em dez projetos continua sendo Manutenção, e uma linha numa permissão pede Evolução.
+
+**De onde vem o cenário:** com PRD no projeto, o cabeçalho cita o PRD e os IDs são os dele — na Rápida, depois de a `prd-leanwork` atualizar a regra e o usuário aprovar. Sem PRD no projeto, `**PRD de referência:** nenhum — trilha rápida` e os `CA-XX` ficam no bloco `**Cenários:**` da tarefa. Bug que nenhuma regra cobre: perguntar qual é a regra antes de planejar, nunca deduzi-la do código.
+
+**Prova quando só há `RN`:** Correção contra uma regra sem cenário usa `RN-XX — <o que se observa> — prova: \`RN_XX_descricao\``.
+
+**Urgência** *(só na Correção)*: quando o usuário pede para publicar antes da review, acrescentar `**Urgência:** sim — usuário: "as palavras dele"` ao cabeçalho. O plano pode ser escrito em um minuto, mas existe antes do código, com sintoma, regra e prova; a mesma resposta do usuário vale como `**Aprovação:**`.
+
+**O que não muda:** a aprovação do usuário, a prova e a review por um verificador separado. A trilha encurta o planejamento, não a verificação. A revisão adversarial, o Padrão de testes, o mapa e as fases não se aplicam.
+
+**Regra de saída:** se na execução aparecer uma porta de mão única, um segundo comportamento ou uma regra que precisa mudar, a tarefa vira `Bloqueado` com o motivo em `**Bloqueio:**` e a demanda volta à triagem. Não acrescentar uma `T-02`: o gate reprova, e a reprovação é o sinal de que a mudança não cabe ali.
+
+## Trilha Evolução
+
+Mudança média em algo que já existe: o PRD é atualizado (IDs novos, regra trocada marcada como revogada), aprovado de novo, e nasce um **plano novo**, com o próximo número livre (`proximo_numero` do `status.py`), o template completo, `**Tipo:** Evolução` e só as tarefas da mudança. O plano antigo não recebe tarefa nova: ele é o registro do que foi entregue. Seção que não se aplica se omite, menos as obrigatórias.
 
 ## Convenções Leanwork
 
 - **Idioma:** todo o plano em português (Brasil). Termos técnicos consagrados (handler, migration, endpoint, command, query) podem ficar em inglês.
 - **Numeração de tarefas:** `T-01`, `T-02`, ..., `T-NN`. Sequencial e global ao plano inteiro — não reinicia por fase. Facilita referência cruzada.
+- **Status do plano:** `Rascunho` | `Aprovado` | `Em execução` | `Concluído`, no cabeçalho. Tudo além de `Rascunho` exige a linha `**Aprovação:**`. É status de documento; o estado de cada tarefa vive na tarefa.
 - **Status da tarefa:** o campo `**Status:**` de cada `T-XX` é a fonte de verdade do estado e aceita exatamente quatro valores, por extenso e sem emoji: `Pendente` | `Em andamento` | `Concluído` | `Bloqueado`. Toda tarefa nasce `Pendente`. `/leanwork-pipeline` e `/leanwork-trace` leem esse campo literalmente — outra grafia torna a tarefa invisível para eles. Ver `templates/id-conventions.md`.
 - **Checkbox markdown:** usar `- [ ]` / `- [x]` em testes transversais, pontos de validação humana e questões em aberto. Critério de aceite é lista simples — o estado da tarefa vive em `**Status:**`, e checkbox marcado por critério é um segundo estado que diverge. Itens de prontidão genéricos não vão no plano: são a Definition of Done do `CLAUDE.md` do projeto. **Não** usar checkbox no campo `**Status:**` — o estado da tarefa tem uma representação só, e duas se contradizem na primeira vez que alguém atualizar apenas uma delas.
 - **Tamanho da fatia:** uma fatia fecha um ou mais `CA-XX` ponta a ponta e cabe num ciclo de `/leanwork-execute` + `/leanwork-review` com a suíte verde ao final. Não há teto em horas — a medida é o ciclo, não o relógio. Sinais de "grande demais" são de comportamento: mais de um caminho feliz, `CA-XX` de features distintas, descrição que precisa de "e também". Sinal de "pequena demais": tarefa sem nenhum `CA-XX` que não seja uma das três exceções horizontais — provavelmente é parte da fatia vizinha. Ver `references/task-examples.md`.
@@ -130,18 +211,20 @@ Mudança pequena e reversível não precisa de PRD nem de plano completo. A tril
 - **Alocação de pessoas.** "T-03: João" não vai no plano. Quem pega a tarefa é decisão de planning/daily.
 - **Estimativa em horas.** Complexidade qualitativa é suficiente — horas mentem. O tamanho da fatia se mede por comportamento fechado e por caber num ciclo, não por tempo.
 - **Código pronto.** O plano direciona, não implementa. Nomes de classes/arquivos sugeridos sim, código não.
-- **Decisões arquiteturais novas.** Se durante o planejamento aparecer necessidade de decidir algo arquitetural relevante, pausar e sugerir a skill `architect-leanwork` — ela cobre os dois casos: revisitar a proposta inteira, ou registrar um ADR avulso em `docs/architecture/adrs/` quando a decisão for isolada. O plano consome decisões; não cria. Registrar a pendência na seção "Questões em aberto" do plano, com o `bloqueia: T-XX` correspondente, em vez de escolher por conta própria e seguir.
+- **Decisões arquiteturais novas.** O cabeçalho declara `**Decisão arquitetural:**`: `nenhuma`, ou o ADR que esta demanda criou ou trocou (`ADR-009 (substitui ADR-003)`), já escrito e citado em `Decisões base:`. Antes de escrever `nenhuma`, ler os ADRs ativos e conferir que nenhuma tarefa os contraria nem traz decisão cara de reverter, não óbvia e com alternativa real; o gate reprova plano com a decisão `pendente` ou com ADR revogado. Se durante o planejamento aparecer necessidade de decidir algo arquitetural relevante, pausar e sugerir a skill `architect-leanwork` — ela cobre os dois casos: revisitar a proposta inteira, ou registrar um ADR avulso em `docs/architecture/adrs/` quando a decisão for isolada. O plano consome decisões; não cria. Registrar a pendência na seção "Questões em aberto" do plano, com o `bloqueia: T-XX` correspondente, em vez de escolher por conta própria e seguir.
 - **Redundância com o PRD.** Não repetir regras de negócio detalhadas — referenciar por código (RN-XX).
 
 ## Padrões de comportamento
 
+**Antes de planejar, o PRD tem de estar aprovado.** Conferir `**Status:** Aprovado` e a linha `**Aprovação:**` com data e as palavras do usuário. Sem elas, parar e pedir que o usuário aprove o PRD (pela `prd-leanwork`): planejar sobre PRD que ninguém aprovou é construir sobre regra que pode mudar. O `validate_plan.py` recusa plano novo sobre PRD sem aprovação; PRD anterior a esta regra, com o plano já em execução, só avisa.
+
 **Quando o usuário cola um PRD como entrada:** ler o PRD inteiro antes de perguntar. Identificar lacunas técnicas (stack, estrutura, padrão de testes) e fazer apenas perguntas que o PRD não responde. Não pedir informação que já está no PRD.
 
-**Quando o usuário não tem PRD ainda:** se a mudança atende ao critério da trilha rápida, oferecê-la. Fora dele, sugerir rodar a skill `prd-leanwork` primeiro. Planejar sem PRD leva a tarefas que descobrem requisitos durante a execução — caro e arriscado. Se o usuário insistir, deixar registrado em premissas que o plano foi gerado sem PRD formal.
+**Quando o usuário não tem PRD ainda:** se a mudança atende ao critério das trilhas curtas, usar a que couber. Fora dele, sugerir rodar a skill `prd-leanwork` primeiro. Planejar sem PRD leva a tarefas que descobrem requisitos durante a execução — caro e arriscado. Se o usuário insistir, deixar registrado em premissas que o plano foi gerado sem PRD formal.
 
 **Quando o usuário pede plano para feature pequena (1-3 tarefas):** ainda assim manter o template, mas comprimir. Fases viram opcional, mapa de dependências pode ser textual, mas critérios de aceite e testes por tarefa permanecem obrigatórios.
 
-**Quando o usuário pede para revisar/atualizar um plano existente:** ler o plano atual, identificar tarefas concluídas (campo `**Status:**`), e propor diff explícito antes de reescrever. Nunca reverter o status de tarefa já concluída sem confirmar.
+**Quando o usuário pede para revisar/atualizar um plano existente:** ler o plano atual, identificar tarefas concluídas (campo `**Status:**`), e propor diff explícito antes de reescrever. Nunca reverter o status de tarefa já concluída sem confirmar. Mudança que acrescenta, tira ou redefine tarefa ainda não executada pede nova aprovação: a linha `**Aprovação:**` recebe a data e as palavras da nova resposta. Marcar status durante a execução não pede. Plano anterior à 2.3.0, sem Padrão de testes ou sem prova por `CA`, recebe só avisos do gate; completar quando o usuário pedir a revisão.
 
 **Quando aparece tarefa parecendo grande durante a quebra:** quebrar antes de gerar, por comportamento — caminho feliz numa fatia, erro e borda nas seguintes. Sinais: mais de um caminho feliz, `CA-XX` de features distintas, mais de 5 critérios de aceite, descrição que precisa de "e também" / "além disso". A lista completa está em `references/task-examples.md`.
 

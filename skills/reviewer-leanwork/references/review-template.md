@@ -1,6 +1,6 @@
 # Template — Relatório de Review
 
-Template completo a ser preenchido pelo `reviewer-leanwork`. Manter ordem das seções. Salvar como `docs/reviews/REVIEW-{T-XX}-{data-iso}.md`.
+Template completo a ser preenchido pelo `reviewer-leanwork`. Manter ordem das seções. Salvar como `docs/reviews/REVIEW-PLAN-XXX-{T-XX}-{data-iso}.md`.
 
 As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste arquivo — não fazem parte do documento gerado. As cercas de três crases dentro dele fazem.
 
@@ -14,7 +14,8 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
 > **Arquitetura de referência:** [path, se existente]
 > **Reviewer:** Claude (skill `reviewer-leanwork` v1.0)
 > **Data:** [AAAA-MM-DD]
-> **Round:** [1 / 2 / 3]
+> **Commit revisado:** `[hash da ponta da branch que o verificador leu]`
+> **Round:** [1 | 2+ só a pedido do usuário]
 > **Recomendação final:** [✅ Aprovado / ⚠️ Aprovado com ressalvas / ⛔ Bloqueado]
 
 ---
@@ -100,7 +101,7 @@ Precisam ser resolvidos antes do merge.
 
 ### 🟡 Importantes
 
-Devem ser endereçados nesta tarefa ou explicitamente adiados.
+Todos são corrigidos antes de integrar, ou explicitamente adiados pelo usuário. O que descreve comportamento errado leva a linha `- **Corrigir antes de integrar:** sim`; teste fraco, documentação e refactor não levam.
 
 #### R-03 — [...]
 
@@ -141,9 +142,12 @@ Verificação dos cenários Gherkin que a tarefa prometeu validar.
 
 ### CA-04 — [Nome do cenário, copiado do PRD]
 
+- **Linha de prova (plano):** CA-04 — compra de 1 com estoque 10 deixa estoque 9 persistido — prova: `CA_04_Compra_com_sucesso_decrementa_estoque` *(plano anterior à 2.3.0: "sem linha de prova")*
 - **Teste:** `tests/FooHandlerTests.cs:112`
 - **Asserção:** `Assert.Equal(9, estoque.Quantidade)`
 - **Cobre o cenário Gherkin completo?** Sim — Dado (estoque=10) / Quando (compra de 1) / Então (estoque=9) mapeados
+- **Camada:** integration, como o Padrão de testes pede para handler com persistência
+- **Falharia se a afirmação fosse falsa?** Sim — confere o estoque relido do banco, não o retorno do handler
 - **Status:** ✅
 
 ### CA-06 — [Nome do cenário]
@@ -165,9 +169,22 @@ Verificação dos cenários Gherkin que a tarefa prometeu validar.
 | 1 | `src/servico.ext:42` | Condição `x > 0` invertida para `x >= 0` | ✅ Morto |
 | 2 | `src/handler.ext:15` | Chamada obrigatória a `notificar()` removida | ❌ Sobreviveu → R-01 |
 
-*Cada sobrevivente aponta o `R-XX` que gerou — mutante sobrevivente é `Bloqueante`, e o finding acusa a asserção fraca, não a mutação.*
+*Cada sobrevivente aponta o `R-XX` que gerou — mutante sobrevivente é `Importante`, e o finding acusa a asserção fraca, não a mutação.*
 
 *Quando o sensor não rodou (sem suíte executável, suíte vermelha, repositório em rebase, ambiente sem execução de código), manter a seção e escrever a razão no lugar da tabela. Ausência declarada é informação; seção omitida é silêncio que passa por aprovação.*
+
+---
+
+## Exemplos próprios
+
+Duas `RN-XX` da tarefa, cada uma com um valor que nem o PRD nem os testes citam, executado no scratch contra o código entregue.
+
+| RN | Valor testado | Esperado pela regra | Obtido | Quebrou? |
+|---|---|---|---|---|
+| RN-05 | estoque 1, duas compras simultâneas | 1 sucesso, estoque 0 | 1 sucesso, estoque 0 | não |
+| RN-03 | segunda compra do mesmo cliente em outra oferta | aceita | recusada | sim — ver R-01 |
+
+*Quebrou = comportamento errado demonstrado: aponta um `R-XX` `Bloqueante`, com o exemplo como prova. Sem execução, manter a seção e escrever a razão.*
 
 ---
 
@@ -184,6 +201,15 @@ Verificação dos estados de tela que a tarefa prometeu implementar.
 | `.esgotado` | Sim | ❌ | Ver R-02 |
 
 *Repetir para cada tela listada em `Telas:` da tarefa.*
+
+**Comparação com a captura** *(quando o estado tem captura e a tarefa salvou a `.executando`)*: `capturas/ui-02-esgotado.png` × `capturas/ui-02-esgotado.executando.png` — imagens do autor
+
+| Elemento da captura | Resultado | O que a tela mostra |
+|---|---|---|
+| botão "Comprar" desabilitado | igual | |
+| mensagem "Produto esgotado nesta oferta" | difere | "Esgotado" — ver R-03 |
+
+*Uma linha por controle, texto fixo e região que a captura desenha. Diferença listada em "Diferenças em relação à fonte" da SPEC-UI não conta. Cor, espaçamento e peso de fonte não entram.*
 
 ---
 
@@ -207,13 +233,28 @@ Pontos que não viraram R-XX mas merecem registro para evoluir o pipeline.
 - **PRD ambíguo:** [se aplicável — ex.: RN-08 permitiu interpretação dupla]
 - **ADR ausente:** [se aplicável — implementação tomou decisão arquitetural não documentada]
 - **Padrão emergente:** [se aplicável — o time estabeleceu um padrão que ainda não está no `CLAUDE.md`. Descrever o padrão observado e sugerir `/leanwork-sdd:context-leanwork raiz` para documentá-lo]
+- **Pré-existente:** [se aplicável — problema que o diff não introduziu nem piorou, com `arquivo:linha`. Não bloqueia]
 - **Contexto do agente desatualizado:** [se aplicável — ex.: `CLAUDE.md` declara stack ou convenção que o código já não segue. Sugerir `/leanwork-sdd:context-leanwork auditar`]
 
 ---
 
-## Round anterior (se Round 2+)
+## Fechamento *(só com finding corrigido depois da review — escrito pelo orquestrador depois da correção, não pelo verificador)*
 
-Comparação com `[REVIEW-T-XX-AAAA-MM-DD.md]` — quais itens foram resolvidos, quais persistem. A numeração recomeçou neste relatório: os `R-XX` da coluna abaixo são do round anterior e não têm relação com os de mesmo número deste round.
+**Testes rodados:** `[comando que roda só as provas abaixo]` — N passaram, 0 falharam, no commit `[hash]`
+**check_tests.py:** [0 warning(s) | os avisos, cada um explicado]
+**Review da correção:** [só quando a correção mexeu em produção: ✅ sem problema | ❌ o problema], no commit `[hash da ponta lida]`
+
+| Finding | Commit | Prova | Resultado |
+|---|---|---|---|
+| R-01 | `abc1234` | `CA_03_Compra_concorrente_respeita_estoque_atomico` | ✅ verde |
+
+*Uma linha por `Bloqueante`, por `Importante` e por `Sugestão` que o usuário pediu para corrigir: o commit que o corrige, o teste que agora falharia sem a correção e o resultado. Com tudo ✅, a branch integra; com ❌, vai ao usuário. Não há segundo verificador: a review da correção lê só o que ela mudou em produção, e o usuário pode dispensá-la (`dispensada — usuário: "as palavras dele"`). Só `Importante` pode ser adiado pelo usuário: `| R-02 | — | usuário: "as palavras dele" | adiado |`.*
+
+---
+
+## Round anterior (só em round 2+, que agora acontece a pedido do usuário)
+
+Comparação com `[REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD.md]` — quais itens foram resolvidos, quais persistem. A numeração recomeçou neste relatório: os `R-XX` da coluna abaixo são do round anterior e não têm relação com os de mesmo número deste round.
 
 | Item anterior | Status | Comentário |
 |---------------|--------|------------|

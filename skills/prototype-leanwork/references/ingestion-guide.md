@@ -156,6 +156,18 @@ A distinção de origem importa: uma tela gerada não passou por validação de 
 
 ---
 
+## Guardar a fonte e registrar o vínculo
+
+Depois de extrair, antes de fechar:
+
+- **Vínculo:** a fonte vincula, salvo se o usuário a chamou de inspiração. Neste caso, copiar a frase dele para a linha `Fonte` da SPEC-UI.
+- **Capturas no repositório:** imagem, quadro do Figma e export de Lovable/v0 vão para `docs/prototype/capturas/`, um arquivo por estado desenhado, com nome `ui-02-erro.png`. Cada estado da seção 4 aponta para o seu arquivo. Código em HTML ou React que já está no repositório dispensa captura: ele é a fonte.
+- **Imagem que só existe no chat** não pode ser salva pela skill. Registrar a lacuna na seção 8 e pedir ao usuário que coloque o arquivo na pasta.
+- **Texto da fonte:** rótulos e frases desenhados são copiados como estão. Nomes, valores e datas de exemplo não se transcrevem.
+- **Diferenças:** o que a SPEC-UI vai mudar, tirar ou renomear em relação à fonte é perguntado ao usuário, com recomendação, e entra na tabela da seção 8 com as palavras dele.
+
+---
+
 ## Checklist antes de fechar a ingestão
 
 - [ ] Todas as telas do material receberam `UI-XX`
@@ -166,3 +178,7 @@ A distinção de origem importa: uma tela gerada não passou por validação de 
 - [ ] Tokens extraídos, com marcação de aproximado quando aplicável
 - [ ] Lacunas declaradas explicitamente, sem preenchimento por suposição
 - [ ] Cruzamento com PRD feito nas duas direções
+- [ ] Linha `Fonte` preenchida (vinculante, ou inspiração com as palavras do usuário)
+- [ ] Capturas salvas em `docs/prototype/capturas/` e ligadas a cada estado, ou a lacuna declarada
+- [ ] Cada controle tem um `CA-XX`; o que não tem está na seção 7
+- [ ] Diferenças em relação à fonte decididas pelo usuário e registradas

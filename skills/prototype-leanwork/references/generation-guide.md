@@ -188,6 +188,8 @@ Isso é honesto e útil: um wireframe correto vale mais que uma tentativa de alt
 ### Sempre
 
 - Uma tela por `UI-XX` do inventário
+- **Resultados, não layout:** o que o usuário vê e faz em cada tela, nunca onde as coisas ficam. A composição é do craft visual delegado
+- Cada controle com o gesto que ele deve: quem age, qual controle e o que a tela mostra depois, ligado a um `CA-XX`
 - **Todos os estados listados**, não só o caminho feliz. Estado de erro e vazio são justamente o que protótipo costuma ignorar e o que mais gera bug depois
 - Navegação funcional entre telas, quando o formato permitir
 - Dados de exemplo plausíveis e coerentes com o domínio
@@ -204,6 +206,8 @@ Isso é honesto e útil: um wireframe correto vale mais que uma tentativa de alt
 
 - [ ] Todo `CA-XX` do PRD acontece em alguma tela ou está declarado como cenário de backend
 - [ ] Todo `RN-XX` de interface se manifesta em alguma tela
+- [ ] Todo controle tem um `CA-XX`, ou está na seção 7 como lacuna
+- [ ] As decisões da tela (ordem, larguras, rolagem, confirmação destrutiva) estão respondidas ou `n/a porque`
 - [ ] Cada tela tem os estados obrigatórios do seu tipo (ver `screen-states.md`)
 - [ ] Componentes repetidos foram identificados como reutilizáveis
 - [ ] Tokens usados estão documentados na seção 2 da SPEC-UI

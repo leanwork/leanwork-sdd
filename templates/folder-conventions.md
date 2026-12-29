@@ -22,9 +22,9 @@ projeto-x/
 │   │   ├── PLAN-001-flash-sales.md
 │   │   └── PLAN-002-checkout-pix.md
 │   ├── reviews/
-│   │   ├── REVIEW-T-04-2026-06-15.md
-│   │   ├── REVIEW-T-04-2026-06-17-round2.md
-│   │   └── REVIEW-T-05-2026-06-16.md
+│   │   ├── REVIEW-PLAN-001-T-04-2026-06-15.md
+│   │   ├── REVIEW-PLAN-001-T-04-2026-06-17-round2.md
+│   │   └── REVIEW-PLAN-001-T-05-2026-06-16.md
 │   └── traceability/                     # gerado pelo /leanwork-trace
 │       └── MATRIX-001-flash-sales.md
 ├── src/
@@ -49,8 +49,8 @@ projeto-x/
 
 ### Planos
 
-- **Um plano por PRD**, na proporção 1:1. Nome: `PLAN-XXX-tema-em-kebab-case.md` — usar o **mesmo número** do PRD correspondente. Facilita encontrar o par.
-- **Plano de trilha rápida** (sem PRD, uma tarefa): mesmo prefixo `PLAN-XXX-`, com o próximo número livre entre PRDs e planos, para não colidir com o par de um PRD futuro. O cabeçalho `**PRD de referência:** nenhum — trilha rápida` é o que o identifica.
+- Nome: `PLAN-XXX-tema-em-kebab-case.md`. O **primeiro plano de um PRD** usa o mesmo número dele. **Os seguintes** (Correção, Rápida, Evolução) usam o próximo número livre entre PRDs e planos: um PRD vive mais que o plano que o entregou. Quem liga os dois é o cabeçalho `**PRD de referência:**`, não o número.
+- **Plano curto** (Manutenção, Correção, Rápida; uma tarefa): mesmo prefixo e o próximo número livre, que o `status.py` informa. O campo `**Tipo:**` é o que o identifica.
 - Planos não são reescritos; são atualizados durante a execução (campo `Status` de cada tarefa e, quando bloqueada, `Bloqueio`). Data e commit de cada mudança vêm do git.
 
 ### SPEC-UI (especificação de interface)
@@ -63,15 +63,15 @@ projeto-x/
 ### Matrizes de rastreabilidade
 
 - **Geradas sob demanda** pelo `/leanwork-trace`, ficam em `docs/traceability/`.
-- Nome: `MATRIX-XXX-tema-em-kebab-case.md`, mesmo número do PRD/plano.
+- Nome: `MATRIX-XXX-tema-em-kebab-case.md`, mesmo número do PRD.
 - Não são fonte de verdade — são snapshot. Quando o PRD ou plano mudar, a matriz precisa ser regerada.
 
 ### Reviews
 
-- **Um relatório por tarefa revisada**. Nome: `REVIEW-T-XX-AAAA-MM-DD.md`.
-- Round adicional (re-review após correções) usa sufixo: `REVIEW-T-XX-AAAA-MM-DD-round2.md`.
+- **Um relatório por tarefa revisada**. Nome: `REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD.md`. O plano entra no nome porque `T-XX` recomeça em cada um. O nome antigo, sem o plano (`REVIEW-` seguido da tarefa), continua lido; não é preciso renomear.
+- Round adicional (re-review após correções) usa sufixo: `REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD-round2.md`.
 - Reviews são versionáveis — não são reescritos, são novos arquivos por round.
-- A pasta `docs/reviews/` pode ficar pesada ao longo do tempo. Considerar arquivar reviews aprovados de tarefas concluídas há mais de N semanas em `docs/reviews/archive/` para manter foco nos ativos.
+- A pasta `docs/reviews/` pode ficar pesada ao longo do tempo. Reviews de planos encerrados podem ir para `docs/reviews/archive/`: `status.py` e `trace.py` leem as duas pastas. Não é preciso mover nada para limpar a visão do estado — o `status.py` já resume plano encerrado numa linha. Planos ficam sempre em `docs/plans/`.
 - Em projetos com PR review nativo (GitHub, GitLab, Azure DevOps), o relatório do `reviewer-leanwork` pode ser colado como comentário no PR em vez de versionado. Decidir uma política por projeto.
 
 ## CLAUDE.md do projeto

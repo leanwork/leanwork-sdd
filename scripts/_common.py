@@ -20,6 +20,7 @@ Python 3.8+, stdlib apenas.
 
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 EXIT_OK = 0
@@ -267,9 +268,6 @@ BLOCK_MARKER = re.compile(r"^\*\*(?P<name>[^*]+?):\*\*\s*$")
 THEMATIC_BREAK = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
 TASK_ID = re.compile(r"^T-\d{2,}$")
 TASK_REFERENCE = re.compile(r"T-\d+")
-QUICK_TRACK_HEADER = re.compile(
-    r"^\*\*PRD de refer[êe]ncia:\*\*.*trilha r[áa]pida", re.IGNORECASE
-)
 
 
 class Task:
@@ -389,21 +387,107 @@ def parse_tasks(lines, mask, diagnostics=None):
     return tasks
 
 
-def is_quick_track(lines, mask):
-    """O plano e de trilha rapida quando o cabecalho declara isso.
+PLAN_TYPES = ("Manutenção", "Correção", "Rápida", "Evolução", "Completa")
+SHORT_TYPES = ("Manutenção", "Correção", "Rápida")
+HEADER_FIELD = re.compile(r"^[>\s]*\*\*(?P<name>[^*]+?):\*\*\s*(?P<value>.*?)\s*$")
+PRD_NUMBER = re.compile(r"PRD-(\d{3,})")
 
-    So o cabecalho conta - antes da primeira secao `## ` -, para que uma mencao
-    a trilha rapida no corpo de um plano completo nao mude as regras dele.
+
+def plain(text):
+    """Minusculas sem acento, para comparar vocabulario."""
+    decomposed = unicodedata.normalize("NFD", text or "")
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).strip().lower()
+
+
+def plan_header(lines, mask):
+    """Campos `**Nome:** valor` do cabecalho, antes da primeira secao `## `.
+
+    So o cabecalho conta, para que uma mencao no corpo do plano nao mude as
+    regras dele. As chaves vem sem acento e em minusculas.
     """
+    fields = {}
     for index, line in enumerate(lines):
         if mask[index]:
             continue
         heading = HEADING.match(line)
         if heading and len(heading.group("hashes")) == 2:
-            return False
-        if QUICK_TRACK_HEADER.match(line.strip()):
-            return True
-    return False
+            break
+        found = HEADER_FIELD.match(line)
+        if found:
+            fields.setdefault(plain(found.group("name")), found.group("value"))
+    return fields
+
+
+def plan_type(lines, mask):
+    """Valor canonico de `**Tipo:**`; o texto como veio, se fora do vocabulario;
+    None sem o campo (plano anterior a 2.3.0)."""
+    value = plan_header(lines, mask).get("tipo")
+    if value is None:
+        return None
+    for known in PLAN_TYPES:
+        if plain(value).split(" ")[0] == plain(known):
+            return known
+    return value
+
+
+def plan_prd(lines, mask):
+    """Numero do PRD citado no cabecalho do plano, ou None."""
+    value = plan_header(lines, mask).get("prd de referencia") or ""
+    found = PRD_NUMBER.search(value)
+    return found.group(1) if found else None
+
+
+def is_urgent(header):
+    """O cabecalho declara `**Urgência:** sim ...`."""
+    return plain(header.get("urgencia")).startswith("sim")
+
+
+def is_quick_track(lines, mask):
+    """Plano curto, de uma tarefa: `**Tipo:**` Manutencao, Correcao ou Rapida, ou
+    o cabecalho antigo (`**PRD de referencia:** nenhum - trilha rapida`)."""
+    if plan_type(lines, mask) in SHORT_TYPES:
+        return True
+    value = plan_header(lines, mask).get("prd de referencia") or ""
+    return "trilha rapida" in plain(value)
+
+
+DEFINING_ID = re.compile(r"^[\s>|#*~-]*(?:Cen[áa]rio\s*\[)?[*~]*(?P<id>(?:RN|CA|ADR|UI)-\d{2,})\b", re.IGNORECASE)
+REVOKED_MARK = re.compile(
+    r"\((?:revogad[ao]|substitu[ií]d[ao])(?:\s+por\s+(?P<by>(?:PRD-\d{3,}/)?(?:RN|CA|ADR|UI)-\d{2,}))?",
+    re.IGNORECASE,
+)
+ADR_STATUS = re.compile(
+    r"\*\*Status:?\*\*:?\s*(?P<state>revogad[ao]|substitu[ií]d[ao])(?:\s+por\s+(?P<by>ADR-\d{2,}))?",
+    re.IGNORECASE,
+)
+
+
+def revoked_ids(text):
+    """{ID: substituto ou ""} dos itens revogados.
+
+    Vale a marca na linha que define o ID - `~~RN-05~~ (revogada por RN-09)` ou
+    `### ADR-003: ~~Titulo~~ (revogada por ADR-009)` - e, no ADR em arquivo
+    proprio, `**Status:** Substituída por ADR-009`. Mencao de passagem nao conta.
+    """
+    result = {}
+    adr, level = None, 0
+    for line in text.split("\n"):
+        defined = DEFINING_ID.match(line)
+        heading = HEADING.match(line)
+        if heading:
+            depth = len(heading.group("hashes"))
+            if defined and defined.group("id").startswith("ADR-"):
+                adr, level = defined.group("id"), depth
+            elif depth <= level:
+                adr = None
+        if defined:
+            mark = REVOKED_MARK.search(line, defined.end())
+            if mark and (mark.group("by") or "") != defined.group("id"):
+                result[defined.group("id")] = mark.group("by") or ""
+        state = ADR_STATUS.search(line)
+        if adr and state:
+            result[adr] = state.group("by") or ""
+    return result
 
 
 # --------------------------------------------------------------------------
@@ -413,7 +497,7 @@ def is_quick_track(lines, mask):
 RECOMMENDATION_VOCAB = ("Aprovado", "Aprovado com ressalvas", "Bloqueado")
 RECOMMENDATION_LINE = re.compile(r"\*\*Recomendação final:\*\*\s*(?P<value>.*?)\s*$")
 REVIEW_NAME = re.compile(
-    r"^REVIEW-(?P<task>T-\d{2,})-(?P<date>\d{4}-\d{2}-\d{2})(?:-round(?P<round>\d+))?\.md$",
+    r"^REVIEW-(?:PLAN-(?P<plan>\d+)-)?(?P<task>T-\d{2,})-(?P<date>\d{4}-\d{2}-\d{2})(?:-round(?P<round>\d+))?\.md$",
     re.IGNORECASE,
 )
 
@@ -429,10 +513,36 @@ def find_recommendation(lines, mask):
     return None, None
 
 
+PLAN_REFERENCE = re.compile(r"PLAN-(\d+)")
+REVIEW_PLAN_LINE = re.compile(r"\*\*Plano de refer[eê]ncia:\*\*(?P<value>.*)$")
+
+
+def plan_number(path):
+    """`002` para `PLAN-002-nome.md`, ou None."""
+    match = PLAN_REFERENCE.match(Path(path).name)
+    return match.group(1) if match else None
+
+
+def review_plan_number(lines):
+    """Numero do plano citado no cabecalho do relatorio, ou None."""
+    for line in lines:
+        match = REVIEW_PLAN_LINE.search(line)
+        if match:
+            found = PLAN_REFERENCE.search(match.group("value"))
+            return found.group(1) if found else None
+    return None
+
+
 def parse_review_name(path):
-    """Le `REVIEW-T-XX-AAAA-MM-DD[-roundN].md`. Devolve (tarefa, data, round)
-    ou None quando o nome foge da convencao. Sem sufixo, o round e 1."""
+    """Le `REVIEW-PLAN-XXX-T-XX-AAAA-MM-DD[-roundN].md`. Devolve (plano, tarefa,
+    data, round) ou None quando o nome foge da convencao. Sem sufixo, o round e 1.
+    O nome anterior a 2.3.0, sem o plano, continua lido: plano vem None."""
     match = REVIEW_NAME.match(Path(path).name)
     if not match:
         return None
-    return match.group("task").upper(), match.group("date"), int(match.group("round") or 1)
+    return (
+        match.group("plan"),
+        match.group("task").upper(),
+        match.group("date"),
+        int(match.group("round") or 1),
+    )

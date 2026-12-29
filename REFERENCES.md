@@ -64,6 +64,12 @@ A camada de verificação introduzida na **v1.10.0** tem uma fonte de design dir
 
 O conteúdo validado é inteiramente do pipeline Leanwork — `T-XX`, `RN-XX`, `CA-XX`, `ADR-XX`, `UI-XX` e a matriz que os costura não existem no TLC —, então nenhuma linha de código ou de regra foi copiada.
 
+**Versão 2.3.0 (experimental).** Quatro ajustes adaptados de **`tlc-spec-driven` 5.1.0** e **`tlc-spec-lean` 3.4.0** (Tech Leads Club, CC-BY-4.0): teste fraco como observação (aqui, finding `Importante`), suíte completa uma vez, guarda contra apagar teste e separação do achado pré-existente (categoria que o code review do Claude Code também usa). Nenhum texto ou código copiado.
+
+Na mesma versão, do `tlc-spec-lean` 3.4.0: a revisão adversarial do plano ("break the plan") e as seções `Must never` e `External behavior`, aqui como `RN` de invariante e tabela de comportamento externo. O `/code-review` e o `REVIEW.md` são recursos do Claude Code ([documentação](https://code.claude.com/docs/en/code-review)).
+
+**Trilhas de sustentação (2.3.0).** Desenho próprio, a partir do uso no piloto: a triagem por mudança de regra, os tipos de plano, o ADR como parada no meio do fluxo e a separação entre impacto comprovado e suspeita. A base é prática corrente: teste que reproduz o defeito antes da correção (Beck, *Test-Driven Development*, 2002) e busca do commit que o introduziu (`git bisect`). Nenhuma parte foi medida em uso real ainda.
+
 **Divergências deliberadas ao adotar:**
 
 - **Gherkin PT-BR em vez de EARS.** O TLC usa EARS para requisitos. Aqui `CA-XX` é a costura de todo o pipeline — nome de teste, campo `Valida:` da tarefa, coluna da matriz de rastreabilidade, seção de cobertura do relatório. Trocar o formato do cenário significaria refazer os seis elos, e o ganho de precisão do EARS não paga isso.

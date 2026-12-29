@@ -2,7 +2,7 @@
 
 Template completo a ser preenchido. Manter hierarquia de headings e ordem das seções. Seções não aplicáveis podem ser omitidas, exceto as marcadas como obrigatórias.
 
-Para mudança pequena e reversível, a variante curta está em `plan-template-quick.md` — critério de entrada em `SKILL.md`, seção "Trilha rápida".
+Para Manutenção, Correção e mudança Rápida, a variante curta está em `plan-template-quick.md` — critério de entrada em `SKILL.md`, seção "Trilhas curtas".
 
 As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste arquivo — não fazem parte do documento gerado. As cercas de três crases dentro dele fazem.
 
@@ -12,11 +12,14 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
 # Plano de Execução: [Título da feature/demanda]
 
 **PRD de referência:** [link ou caminho para o arquivo do PRD]
+**Tipo:** [Completa / Evolução]
+**Decisão arquitetural:** [nenhuma | ADR-XXX (nova) | ADR-XXX (substitui ADR-YYY)] *(o ADR já existe quando o plano nasce)*
 **Cliente/Produto:** [Contoso / LeanOps / Projeto X / ...]
 **Stack:** [linguagem, framework, banco de dados, frontend — ex.: Node.js/NestJS, PostgreSQL, React]
 **Autor:** [nome]
 **Data:** [AAAA-MM-DD]
-**Status:** [Rascunho / Em execução / Concluído]
+**Status:** [Rascunho / Aprovado / Em execução / Concluído]
+**Aprovação:** pendente *(só o usuário aprova; ao aprovar, escrever `AAAA-MM-DD — usuário: "as palavras dele"` e mudar o Status para Aprovado. O `/leanwork-execute` não parte de plano sem isso)*
 
 ---
 
@@ -45,22 +48,38 @@ Decisões técnicas relevantes já tomadas (referenciar ADR se houver):
 
 - **Decisão:** [ex.: Usaremos um pipeline centralizado de handlers para comandos e queries] — *referência: ADR-007*
 
-## 4. Mapa de dependências *(obrigatória se houver mais de 5 tarefas)*
+## Impacto *(obrigatória na trilha Evolução)*
 
-Diagrama mostrando a ordem natural de execução e o que bloqueia o quê.
+- **Comprovado:** [o que o `trace.py --impact` devolveu e a mudança pode quebrar: regra, teste, tarefa — e o que se espera de cada um]
+- **Suspeita:** [efeito que a leitura do código sugere e nenhum elo registra, com `arquivo:linha` | nenhuma]
+
+## 4. Padrão de testes *(obrigatória)*
+
+A régua que as tarefas seguem e que a review cobra. Vem, nesta ordem, do que o projeto documenta (`CLAUDE.md`, guia de contribuição, limiar de cobertura configurado), da amostra de 5 a 10 testes existentes (estilo, local, framework) e, sem nada disso, do padrão forte. O teste que já existe é piso, não teto. Comando sem fonte no repositório não entra: vira pergunta.
+
+**Fonte:** [arquivos lidos — ex.: `CLAUDE.md`, amostra de `tests/` — ou "nenhuma; padrão forte"]
+
+| Camada | Tipo | Profundidade esperada | Onde ficam | Comando |
+|---|---|---|---|---|
+| [ex.: Domínio / handler] | [unit] | [1:1 com os `CA`, todo ramo de regra, toda borda listada] | [`tests/Projeto.Tests/`] | [comando do repositório] |
+| [ex.: Endpoint / integração] | [integration] | [caminho feliz, borda e erro de cada rota da tarefa] | [`tests/Projeto.IntegrationTests/`] | [comando] |
+| [ex.: Entidade / configuração] | [nenhum] | [só o build] | — | [comando de build] |
+
+Padrão forte, quando o projeto não documenta outro: regra de negócio coberta 1:1 pelos `CA` e por toda borda que o PRD lista; endpoint com caminho feliz, borda e erro; acesso a dados nos caminhos principais e no erro; entidade e configuração só pelo build.
+
+## 5. Mapa de dependências *(obrigatória se houver mais de 5 tarefas)*
+
+Diagrama mostrando a ordem natural de execução e o que bloqueia o quê. Cada seta é um `Depende de:` e cada `Depende de:` é uma seta — o `validate_plan.py` avisa quando os dois divergem.
 
 ```mermaid
 graph TD
-    T01[T-01 Migration] --> T02[T-02 Domain]
-    T02 --> T03[T-03 Handler]
-    T02 --> T04[T-04 Validator]
-    T03 --> T05[T-05 Controller]
-    T04 --> T05
-    T05 --> T06[T-06 Testes integração]
-    T05 --> T07[T-07 UI]
+    T01[T-01 Fundação e migration] --> T02[T-02 CA-01 compra com sucesso]
+    T02 --> T03[T-03 CA-03 compra concorrente]
+    T02 --> T04[T-04 CA-02 limite por cliente]
+    T03 & T04 --> T05[T-05 Liberação]
 ```
 
-## 5. Fases *(obrigatória)*
+## 6. Fases *(obrigatória)*
 
 Agrupar tarefas em fases lógicas. Uma fase é um conjunto de tarefas que entrega valor coerente e pode (em tese) ser interrompida sem deixar o sistema quebrado.
 
@@ -73,7 +92,7 @@ O padrão é a **fatia vertical**: cada tarefa fecha um ou mais `CA-XX` ponta a 
 
 Fatia horizontal (uma camada por tarefa) só em três casos: fundação, migrations e refactor sequenciado como expandir → migrar → contrair. Ver `SKILL.md`, seção "Orientação da fatia", e Exemplo 6 de `task-examples.md`.
 
-Adaptar conforme a natureza da feature. Mudança pequena e reversível tem a trilha rápida (`plan-template-quick.md`).
+Adaptar conforme a natureza da feature. Manutenção, Correção e mudança Rápida têm plano de uma tarefa (`plan-template-quick.md`).
 
 ### Fase 1 — [nome da fase]
 
@@ -86,13 +105,14 @@ Adaptar conforme a natureza da feature. Mudança pequena e reversível tem a tri
 #### T-01 — [Título curto e imperativo da tarefa]
 
 - **Status:** Pendente
-- **Bloqueio:** [motivo — só quando `Status: Bloqueado`; se vier de review, citar `R-XX (REVIEW-T-XX-data)`. Omitir nos demais status]
+- **Bloqueio:** [motivo — só quando `Status: Bloqueado`; se vier de review, citar `R-XX (REVIEW-PLAN-XXX-T-XX-data)`. Omitir nos demais status]
 - **Complexidade:** [Baixa / Média / Alta]
 - **Depende de:** [nenhuma | T-XX, T-YY]
 - **Implementa:** [RN-XX, RN-YY] *(regras de negócio do PRD que esta tarefa concretiza — vazio se for tarefa puramente estrutural)*
 - **Valida:** [CA-XX, CA-YY] *(cenários Gherkin do PRD que ficarão verdes ao concluir — vazio se for tarefa preparatória)*
 - **Decisões base:** [ADR-XX] *(decisões arquiteturais que esta tarefa materializa — opcional)*
 - **Telas:** [UI-XX (estados)] *(telas e estados da SPEC-UI que esta tarefa implementa — apenas em tarefas de interface; omitir quando o projeto não tem SPEC-UI)*
+- **Reaproveita:** [arquivo existente cujo padrão a tarefa segue, ex.: `src/Pedidos/CriarPedidoHandler.cs`] *(opcional — poupa exploração na execução; caminho que não existe gera aviso)*
 - **Portas de mão única:** [nenhuma | o que é caro de reverter: migration, contrato público, schema, configuração de permissão — com o item concreto, ex.: `contrato público — rota POST /api/foo`] *(onde o código mora é decisão reversível, respondida pelas convenções do repositório e visível no diff — não listar arquivos)*
 
 **Descrição:**
@@ -103,9 +123,11 @@ Adaptar conforme a natureza da feature. Mudança pequena e reversível tem a tri
 - [Critério 2]
 
 **Testes a escrever:**
-- *Unit:* [descrever cenários — ex.: "Handler retorna sucesso quando comando válido", "Validator rejeita nome vazio"]
-- *Integration:* [descrever cenários ligados a CA-XX — ex.: "POST /api/foo persiste no banco e retorna 201 (CA-01)"]
-- *Não aplicável* se a tarefa for puramente estrutural (ex.: criação de pasta, ajuste de namespace).
+- *Integration:* CA-01 — [o que se observa, com o valor concreto: "POST /api/foo com nome 'Ana' devolve 201 e grava 1 registro com nome 'Ana'"] — prova: `CA_01_nome_do_teste`
+- *Unit:* [demais cenários da costura — ex.: "Validator rejeita nome vazio com a mensagem 'Nome obrigatório'"]
+- *Não aplicável* só quando a camada não pede teste no Padrão de testes (ex.: criação de pasta, ajuste de namespace).
+
+> Cada `CA-XX` de `Valida:` tem a sua linha de prova: o `CA`, a afirmação com o valor que o teste confere e o nome do teste, no padrão `CA_XX_descricao`. É a asserção que o implementador escreve e o reviewer cobra. Teste não se adia: "coberto na T-05" não vale — se a tarefa não consegue testar o que cria, a fronteira está errada (ver `SKILL.md`, "Teste não se adia").
 
 **Riscos / pontos de atenção:**
 - [ex.: "Tabela existente tem 2M de registros — migration precisa ser online"]
@@ -130,7 +152,7 @@ Adaptar conforme a natureza da feature. Mudança pequena e reversível tem a tri
 
 [mesma estrutura, começando da próxima tarefa T-NN]
 
-## 6. Testes transversais *(opcional)*
+## 7. Testes transversais *(opcional)*
 
 Testes que não pertencem a uma tarefa específica mas precisam existir antes do fechamento da feature.
 
@@ -138,14 +160,14 @@ Testes que não pertencem a uma tarefa específica mas precisam existir antes do
 - [ ] **Teste de carga:** [se aplicável, com cenário e limite esperado]
 - [ ] **Teste de regressão:** [áreas adjacentes que precisam ser revalidadas]
 
-## 7. Rollback e contingência *(obrigatória se houver migration ou breaking change)*
+## 8. Rollback e contingência *(obrigatória se houver migration ou breaking change)*
 
 [Plano de rollback caso a feature precise ser revertida em produção. Detalhar:
 - Como reverter migrations (ou se são forward-only)
 - Como desativar via feature flag
 - Quais dados ficarão inconsistentes e como reconciliar]
 
-## 8. Pontos de validação humana *(obrigatória)*
+## 9. Pontos de validação humana *(obrigatória)*
 
 Tarefas onde o executor (especialmente se for agente de IA) DEVE parar e pedir confirmação antes de seguir:
 
@@ -153,7 +175,7 @@ Tarefas onde o executor (especialmente se for agente de IA) DEVE parar e pedir c
 - [ ] Após **Fase N** (lógica de negócio pronta) — revisar regras implementadas com PO antes de expor via API
 - [ ] Antes de **T-YY** (deploy em staging) — confirmar que feature flag está desligada por padrão
 
-## 9. Questões em aberto *(opcional)*
+## 10. Questões em aberto *(opcional)*
 
 Pontos que apareceram durante o planejamento e precisam ser resolvidos antes ou durante a execução.
 

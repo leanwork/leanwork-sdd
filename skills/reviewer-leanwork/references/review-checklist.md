@@ -43,16 +43,16 @@ A implementação preserva os elos da matriz SDD?
 
 | Pergunta | Default se "não" |
 |----------|------------------|
-| Os commits da tarefa passam no `check_commit.py` (trailer `Refs:` com a `T-XX`, IDs bem formados, tarefa existente no plano)? Saída no payload do verificador | Importante |
+| Os commits da tarefa passam no `check_commit.py` (trailer `Refs:` com a `PLAN-XXX/T-XX`, IDs bem formados, tarefa existente no plano)? Saída no payload do verificador | Importante |
 | Nome da branch contém `T-XX`? (se a convenção do projeto exige) | Sugestão |
 | Nomes de teste seguem o padrão `CA_XX_descricao`? | Importante |
-| Há teste para cada `CA-XX` listado em `Valida:` da tarefa? | Bloqueante (se CA-XX é parte da tarefa) |
+| Há teste para cada `CA-XX` listado em `Valida:` da tarefa? | Importante (Bloqueante se o comportamento do CA-XX não foi implementado) |
 | Comentários no código referenciam `RN-XX` ou `ADR-XX` em pontos não-óbvios? | Sugestão |
 
 ### Sinais de problema
 
 - **Implementa: RN-05 mas o código não tem nada que indique RN-05**: nem nome de método, nem comentário, nem teste. Aceitável quando a regra é parte do fluxo natural; suspeito quando a regra é específica e sutil.
-- **Valida: CA-04, CA-06 mas só existe teste `CA_04_*`**: falta cobertura prometida — Bloqueante.
+- **Valida: CA-04, CA-06 mas só existe teste `CA_04_*`**: falta cobertura prometida — Importante; Bloqueante se o CA-06 não funciona.
 - **Teste com nome genérico (`Should_work_correctly`)** sem o ID do CA: perde rastreabilidade — Importante.
 
 ---
@@ -67,9 +67,10 @@ A implementação respeita o que o pipeline determinou?
 |----------|------------------|
 | Cada `RN-XX` listado em `Implementa:` está concretizado no código? | Bloqueante (RN é regra de negócio — não pode faltar) |
 | O comportamento implementado bate com a redação atual do `RN-XX` (não com o que o dev "achou que era")? | Bloqueante se diverge; Importante se ambíguo |
-| Cada `CA-XX` listado em `Valida:` tem teste correspondente que efetivamente exercita o cenário Gherkin? | Bloqueante (teste vazio ou que valida coisa diferente é pior que ausência) |
+| Cada `CA-XX` listado em `Valida:` tem teste correspondente que efetivamente exercita o cenário Gherkin? | Importante (Bloqueante com prova de que o comportamento está errado) |
 | A `Decisão arquitetural` em `Decisões base:` foi materializada? (ex.: ADR-002 = lock pessimista → código realmente usa lock pessimista) | Bloqueante |
 | Há divergências silenciosas onde o código optou por outro caminho sem ADR atualizado? | Bloqueante |
+| `docs/architecture/` ainda diz a verdade? Decisão cara de reverter criada, trocada ou revogada pela tarefa e não refletida na proposta (ADR sem registro, ADR revogado ainda ativo, diagrama defasado) | Importante — a ação é "atualizar a proposta" pelo `architect-leanwork`; a review não edita a proposta |
 | Quando há ambiguidade no PRD, o código toma decisão razoável e documenta? | Importante (sem documentação) ou OK (com comentário/note) |
 
 ### Sinais de problema
@@ -94,10 +95,10 @@ Os testes existem, cobrem o que importa, e passam?
 
 | Pergunta | Default se "não" |
 |----------|------------------|
-| Cada item de `Testes a escrever:` na tarefa foi criado? | Bloqueante (testes prometidos não entregues) |
+| Cada item de `Testes a escrever:` na tarefa foi criado? | Importante (Bloqueante se houver prova de que o comportamento sem teste está errado) |
 | Cenários `CA-XX` críticos têm teste de integração, não só unit? | Importante (depende da complexidade do CA) |
 | Casos de borda das `RN-XX` estão cobertos? (timeout, payload inválido, concorrência) | Importante |
-| Há teste que valida especificamente a decisão arquitetural? (ex.: stress test para ADR de concorrência) | Importante (Bloqueante se a decisão é central à tarefa) |
+| Há teste que valida especificamente a decisão arquitetural? (ex.: stress test para ADR de concorrência) | Importante (Bloqueante só com prova de que a decisão não foi cumprida) |
 | Testes passam localmente / em CI? | Bloqueante (teste que não passa não é teste) |
 | Há testes que dependem de ordem ou de estado externo? | Importante |
 | Há mock excessivo escondendo problema real? (ex.: mockando a coisa que deveria ser testada) | Importante |
@@ -111,28 +112,30 @@ Os testes existem, cobrem o que importa, e passam?
 | A asserção verifica o **estado resultante**, e não apenas que um método foi chamado? | **Parcialmente coberto**, com a lacuna escrita no relatório — mock satisfeito prova interação, não resultado |
 | A asserção sobreviveria à implementação errada mais provável? (litmus da asserção rasa) | Se sobrevive, é asserção rasa: finding + critério como **não coberto** |
 | Antes de declarar um critério **ausente**, a busca nos arquivos de teste foi feita e está mostrada no relatório? | Não afirmar ausência — buscar primeiro. Falso negativo ensina o time a desconfiar do review |
+| O teste da linha de prova afirma o **valor** da linha, nos casos do cenário, na camada do Padrão de testes? (campo "Falharia se a afirmação fosse falsa?") | **Importante**, e o `CA` conta como parcial — asserção mais frouxa que a linha, regra provada em poucos casos ou camada errada |
+| Os **exemplos próprios** rodaram para duas `RN-XX`, com valores que ninguém citou? | Registrar a razão na seção. Regra que quebra no exemplo é **Bloqueante**, com o exemplo como prova |
 
 **Sensor de discriminação** — as perguntas do protocolo de `discrimination-sensor.md`, que responde por execução o que o litmus responde por leitura:
 
 | Pergunta | Default se "não" |
 |----------|------------------|
-| A suíte está verde **antes** de qualquer mutação? | O sensor não roda — sobre suíte vermelha, mutante morto e suíte quebrada são indistinguíveis. Registrar no relatório que não rodou e por quê |
+| Os testes da tarefa estão verdes **antes** de qualquer mutação? | O sensor não roda — sobre suíte vermelha, mutante morto e suíte quebrada são indistinguíveis. Registrar no relatório que não rodou e por quê |
 | A mutação foi aplicada num scratch isolado, nunca na worktree do usuário? | PARE. Restaurar a worktree e tratar a run como inválida |
 | O `git status --porcelain` do fim é idêntico ao do começo? | Run **inválida** — não reportar o resultado, nem como mutante morto nem como sobrevivente |
 | A profundidade acompanha o risco das `RN-XX` de `Implementa:` e dos atributos de qualidade da arquitetura? | Ajustar a profundidade — 1-3 mutações no padrão, 5+ em dinheiro, autenticação/autorização ou integridade de dados |
-| Todo mutante sobreviveu ao teste que deveria matá-lo? | **Bloqueante** — o teste não discrimina aquele comportamento |
+| Todo mutante sobreviveu ao teste que deveria matá-lo? | **Importante** — o teste não discrimina aquele comportamento |
 | A execução (ou a ausência dela) está registrada na seção "Sensor de discriminação" do relatório? | Sensor invisível não é auditável — registrar |
 
 ### Sinais de problema
 
-- **Teste cobre o teste**: assertions tautológicas como `Assert.Equal(result, result)`. Bloqueante.
-- **Mutante sobrevivente**: o defeito injetado passou pela suíte. Bloqueante — e o finding aponta a asserção fraca, não a mutação.
-- **Nome do teste carrega o cenário, a asserção não**: `CA_04_Compra_decrementa_estoque` cujo corpo só verifica `status == 200`. O nome declara intenção, a asserção declara o que foi verificado — quando divergem, vale a asserção. Bloqueante para o `CA-XX` correspondente.
+- **Teste cobre o teste**: assertions tautológicas como `Assert.Equal(result, result)`. Importante.
+- **Mutante sobrevivente**: o defeito injetado passou pela suíte. Importante — e o finding aponta a asserção fraca, não a mutação.
+- **Nome do teste carrega o cenário, a asserção não**: `CA_04_Compra_decrementa_estoque` cujo corpo só verifica `status == 200`. O nome declara intenção, a asserção declara o que foi verificado — quando divergem, vale a asserção. Importante, e o `CA-XX` conta como não coberto.
 - **Asserção só de chamada**: `verify(repo.save(x))` / `expect(spy).toHaveBeenCalled()` como única verificação de um CA sobre resultado. Importante.
 - **Teste comentado ou marcado com `Skip` sem justificativa**: Bloqueante. Test com skip precisa de justificativa em comentário (referência a issue, motivo).
-- **Teste sem assertion**: arrange/act sem verificação. Bloqueante.
+- **Teste sem assertion**: arrange/act sem verificação. Importante.
 - **Teste de integração que não vai ao banco/serviço real**: é teste de unit travestido. Importante.
-- **Apenas caminho feliz coberto**: faltam cenários de erro listados em CA. Importante a Bloqueante.
+- **Apenas caminho feliz coberto**: faltam cenários de erro listados em CA. Importante; Bloqueante se o erro não é tratado.
 
 ### Calibragem por tipo de tarefa
 
@@ -238,13 +241,14 @@ Esses pontos vão na seção "Notas ao processo" do relatório, não viram R-XX.
 | Categoria | Bloqueante | Importante | Sugestão |
 |-----------|------------|------------|----------|
 | Critério de aceite não atendido | ✓ | | |
-| Teste prometido faltando (CA crítico) | ✓ | | |
+| Teste prometido faltando, sem prova de comportamento errado | | ✓ | |
 | ADR violado sem nova ADR | ✓ | | |
 | RN não concretizada | ✓ | | |
 | PII em log | ✓ | | |
 | Segredo hardcoded | ✓ | | |
 | Teste comentado/Skip sem justificativa | ✓ | | |
-| Teste sem assertion | ✓ | | |
+| Teste sem assertion ou mutante sobrevivente | | ✓ | |
+| Teste existente apagado ou enfraquecido sem RN/CA que justifique | ✓ | | |
 | Escopo expandido sem justificativa | | ✓ | |
 | Teste de edge case faltando | | ✓ | |
 | Padrão do CLAUDE.md violado sistematicamente | | ✓ | |

@@ -14,12 +14,13 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
 **Autor:** [nome]
 **Data:** [AAAA-MM-DD]
 **Status:** [Rascunho / Em revisão / Aprovado]
+**Aprovação:** pendente *(só o usuário aprova; ao aprovar, escrever `AAAA-MM-DD — usuário: "as palavras dele"` e mudar o Status. O plano não parte de PRD sem isso)*
 
 ---
 
 ## 1. Visão geral *(obrigatória)*
 
-[1 parágrafo: o que é essa demanda, em linguagem que um dev novo entenderia em 30 segundos. Sem jargão de negócio sem explicar.]
+[Até 2 linhas: o que é essa demanda, em linguagem que um dev novo entenderia em 30 segundos. O problema está na seção 2 e o resultado na 3; não repetir aqui.]
 
 ## 2. Problema e contexto *(obrigatória)*
 
@@ -46,8 +47,15 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
 
 ### 4.2. Fora do escopo
 
-- [item 1 — incluindo o motivo, se ajudar]
-- [item 2]
+Cada item com o motivo. O que o pedido não menciona e a skill acha útil não entra no PRD: vai para 4.3.
+
+| Item | Motivo |
+|---|---|
+| [item 1] | [pedido expresso do usuário / decisão adiada / outro PRD] |
+
+### 4.3. Ideias adiadas *(opcional)*
+
+[O que surgiu na conversa e não faz parte desta demanda. Nada daqui tem RN nem CA.]
 
 ## 5. Personas e usuários impactados *(obrigatória se houver UI)*
 
@@ -83,7 +91,7 @@ flowchart TD
     D --> E
 ```
 
-[Descrição textual do fluxo, passo a passo.]
+[Descrição textual do fluxo, passo a passo. O fluxo mostra o caminho; o comportamento e a regra ficam nas `RN-XX` e nos `CA-XX`, citados aqui e não reescritos.]
 
 ### 7.2. Outros fluxos *(quando houver)*
 
@@ -100,6 +108,8 @@ Numerar para facilitar referência cruzada nos critérios de aceite e no plano d
 - **RN-01:** [descrição clara e verificável da regra]
 - **RN-02:** [...] *(ADR-005)*
 - **RN-03:** [...]
+
+O que **nunca** pode acontecer (cobrar duas vezes, expor dado de outro cliente) também é `RN-XX`, redigida com "nunca" e com um `CA-XX` que tenta provocar a violação.
 
 ## 9. Critérios de aceite *(obrigatória)*
 
@@ -143,7 +153,15 @@ Cobrir pelo menos: caminho feliz, principais variações e os casos de erro mais
 
 [O que será gerado, onde será armazenado.]
 
-### 11.4. Eventos *(opcional)*
+### 11.4. Comportamento externo *(obrigatória quando uma regra depende de sistema de terceiro)*
+
+| Comportamento de que dependemos | Como foi verificado | Fonte |
+|---|---|---|
+| [ex.: o gateway devolve a mesma cobrança quando a chave de idempotência se repete] | [sandbox / teste / documentação / assumido] | [link, caminho do teste ou quem afirmou] |
+
+Linha `assumido` entra também em Riscos.
+
+### 11.5. Eventos *(opcional)*
 
 [Eventos disparados/consumidos, com nome e payload conceitual.]
 
@@ -160,38 +178,45 @@ stateDiagram-v2
     Aprovado --> [*]
 ```
 
-## 13. Arquitetura técnica *(opcional)*
+## 13. Restrições e premissas *(opcional)*
 
-Diagrama de alto nível mostrando como a feature se encaixa no sistema. Não detalhar classes ou implementação — isso é decisão do dev na execução.
-
-```mermaid
-flowchart LR
-    UI[Interface] --> API[API]
-    API --> DB[(Banco de dados)]
-    API --> EXT[Sistema externo]
-```
-
-## 14. Restrições e premissas *(opcional)*
+A arquitetura da solução mora na proposta arquitetural; este PRD cita o `ADR-XX` quando uma regra depende de uma decisão e não desenha componentes.
 
 - **Restrição:** [ex.: deve funcionar offline, deve responder em <500ms, etc.]
-- **Premissa:** [ex.: assumimos que o cliente já tem cadastro no sistema X]
+- **Premissa:** [só enquanto o PRD é rascunho, marcada `> ⚠️ **Premissa:** ...`. Antes de aprovar, cada uma vira pergunta respondida, delegada (na seção 17) ou item de fora do escopo; PRD aprovado não tem premissa aberta]
 
-## 15. Riscos e dependências *(obrigatória)*
+## 14. Riscos e dependências *(obrigatória)*
 
 | Tipo | Descrição | Mitigação / Plano |
 |------|-----------|-------------------|
 | Risco | [descrição] | [como mitigamos] |
 | Dependência | [item ou time] | [status / plano B] |
 
-## 16. Questões em aberto *(opcional)*
+## 15. Questões em aberto *(opcional)*
 
-Lista de pontos que precisam ser definidos antes ou durante a execução. Cada item tem um responsável.
+Lista de pontos que precisam ser definidos antes ou durante a execução. Cada item tem um responsável. Em PRD aprovado, o que sobrar aqui é aviso do gate: decisão do usuário não se deixa em aberto.
 
 - [ ] [pergunta] — *responsável: [nome]*
 - [ ] [pergunta] — *responsável: [nome]*
 
-## 17. Referências *(opcional)*
+## 16. Referências *(opcional)*
 
 - [Link para conversa, e-mail, mockup, documento relacionado]
+
+## 17. Respostas do solicitante *(obrigatória)*
+
+O primeiro elo da rastreabilidade: o que o usuário disse, nas palavras dele, e o critério que carrega cada resposta. Registrar no turno em que a resposta chega. Cada trecho de uma resposta (uma regra, um valor, uma recusa) é carregado por um `RN-XX` ou `CA-XX`; trecho que nenhum carrega é lacuna, não resumo. Resposta "você decide" vira linha `delegada`, com o padrão escolhido. Sem perguntas: `nenhuma - sem perguntas`.
+
+- P1 [pergunta em poucas palavras]: "[resposta literal]" → RN-XX, CA-XX
+- P2 [pergunta]: "você decide" → delegada: [padrão escolhido e motivo]
+- P3 [pergunta]: "[isso fica de fora]" → fora do escopo
+
+## 18. Histórico de mudanças
+
+Uma linha por mudança depois da primeira aprovação. O PRD é atualizado, não refeito: os IDs persistem e a `RN-XX` ou o `CA-XX` trocado vira `~~RN-05~~ (revogada por RN-09)`, com o texto original mantido.
+
+| Versão | Data | O que mudou | IDs | Aprovação |
+|---|---|---|---|---|
+| 1.0 | [AAAA-MM-DD] | PRD inicial | RN-01 a RN-NN | [AAAA-MM-DD — usuário: "..."] |
 - [Link para proposta arquitetural, se houver: `docs/architecture/proposta-arquitetural.md`]
 ````

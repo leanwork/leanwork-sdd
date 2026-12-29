@@ -1,6 +1,23 @@
 {
-  "description": "Gates do pipeline SDD Leanwork: valida plano e relatório de review a cada edição",
+  "description": "Gates do pipeline SDD Leanwork: valida PRD, plano e relatório de review a cada edição, barra merge de tarefa sem review aprovada e git add de pasta com arquivo não rastreado",
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/scripts/hook_merge.py\"",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/scripts/hook_add.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Write|Edit",

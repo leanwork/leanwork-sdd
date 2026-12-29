@@ -14,6 +14,7 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
 > **Status:** [Proposta | Aceita | Revogada | Substituída por ADR-YYY]
 > **Data:** [AAAA-MM-DD]
 > **Autor:** [nome]
+> **Aprovação:** [AAAA-MM-DD — usuário: "as palavras dele"] *(sem ela, o Status fica em Proposta)*
 > **Contexto do projeto:** [link para proposta arquitetural ou nome do sistema]
 
 ## Contexto
@@ -95,6 +96,7 @@ componentes afetados, ordem sugerida de migração, feature flags necessárias.]
 
 - **Numeração ADR-XXX**: 3 dígitos com zero à esquerda. Numeração global ao projeto, não reinicia.
 - **Nome de arquivo**: `ADR-XXX-titulo-em-kebab-case.md`. Limitar a 60 caracteres no kebab.
+- **Status é lido por script**: `validate_ids.py` reprova tarefa aberta que cita ADR `Revogada` ou `Substituída por`. Inline, a marca é `### ADR-XXX: ~~Título~~ (revogada por ADR-YYY)`.
 - **Status `Revogada`**: não excluir o arquivo. Manter histórico e linkar para o ADR substituto. O ID nunca é reusado.
-- **Status `Substituída por`**: usar quando a decisão evoluiu, não foi simplesmente revertida. O ADR original fica como histórico do raciocínio anterior.
+- **Status `Substituída por`**: usar quando a decisão evoluiu, inclusive em parte, não foi simplesmente revertida. Nota datada no ADR antigo só serve quando a decisão inteira continua verdadeira. O ADR original fica como histórico do raciocínio anterior.
 - **Datas em ISO 8601**: `2026-06-30`, nunca `30/06/2026`. Facilita ordenação e parsing.

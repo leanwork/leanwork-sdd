@@ -25,14 +25,43 @@ precisa reunir as duas coisas:
 
 "Nao verificado", "nao deu tempo" ou "ausente" sozinho nao passam.
 
+Regras da 2.3.0
+---------------
+- `Cobertura por CA` marcada como coberta responde, no campo
+  `**Falharia se a afirmação fosse falsa?**`, com sim ou nao e o motivo.
+- `Exemplos próprios`: linha que quebrou aponta um R-XX Bloqueante. Secao
+  ausente e WARN, como a do sensor.
+- `Fechamento`: escrito pelo orquestrador depois da correcao, no lugar do round
+  2 com verificador. Cada Bloqueante tem uma linha com o commit que o corrige,
+  a prova e o resultado; `**Testes rodados:**` registra o comando. Resultado
+  vermelho e WARN: vai ao usuario, a branch nao integra. `Importante` com
+  `**Corrigir antes de integrar:** sim` segue a mesma regra, e so ele pode ser
+  adiado, com as palavras do usuario na coluna da prova. `review_closed()` diz
+  se o relatorio esta fechado, e status/trace o leem.
+
+- `> **Commit revisado:** \`hash\`` no cabecalho: a ponta da branch que o
+  verificador leu. Ausente e WARN (relatorio anterior nao tem).
+- Com `--integrate REF`, rodado antes do merge: finding que segura a integracao
+  ainda aberto e ERROR, e codigo que mudou em REF depois do commit conferido
+  tambem. O commit conferido e o de `**Testes rodados:**` no Fechamento ou, sem
+  ele, o revisado. `docs/` e `*.md` nao contam.
+- Ainda com `--integrate`: todo `Importante` tem linha no Fechamento, corrigido ou
+  adiado com as palavras do usuario; e correcao que mexeu em codigo de producao tem
+  `**Review da correção:**` com um commit que a contenha, ou a dispensa do usuario.
+  So antes do merge: relatorio ja integrado nao e cobrado por isso.
+- Ainda com `--integrate`: todo finding fica numa secao de severidade reconhecida.
+  Fora dela a severidade seria herdada da secao anterior, ou nenhuma, e um
+  Bloqueante passaria sem ser visto.
+
 Uso:
-    python scripts/validate_review.py [alvo] [--root DIR] [--strict]
+    python scripts/validate_review.py [alvo] [--root DIR] [--integrate REF] [--strict]
 
 Exit: 0 aprovado, 1 erro de conteudo, 2 erro de uso.
 """
 
 import argparse
 import re
+import subprocess
 import sys
 
 from _common import (
@@ -47,6 +76,7 @@ from _common import (
     find_recommendation,
     has_file_line,
     parse_field,
+    plain,
     read_lines,
     resolve_target,
     strip_decoration,
@@ -55,10 +85,12 @@ from _common import (
 
 SCRIPT = "validate_review"
 
+# Sem acento: o titulo passa por `plain()`. O plural de "sugestao" nao contem o
+# singular, entao os dois entram.
 SEVERITY_SECTIONS = (
     ("Bloqueante", ("bloqueante",)),
     ("Importante", ("importante",)),
-    ("Sugestão", ("sugestão", "sugestao")),
+    ("Sugestão", ("sugestao", "sugestoes")),
 )
 
 COVERAGE_SECTIONS = (
@@ -98,6 +130,34 @@ COVERED = ("✅",)
 NOT_COVERED = ("❌", "⚠")
 SURVIVOR_ROW = re.compile(r"^\s*\|.*Sobreviveu", re.IGNORECASE)
 REFERENCED_FINDING = re.compile(r"R-\d{2,}")
+WOULD_FAIL_FIELD = re.compile(
+    r"\*\*Falharia se a afirma[çc][ãa]o fosse falsa\?\*\*\s*(?P<value>\S.*)$", re.IGNORECASE
+)
+TABLE_ROW = re.compile(r"^\s*\|(?P<cells>.*)\|\s*$")
+TABLE_RULE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
+COMMIT_HASH = re.compile(r"\b[0-9a-f]{7,40}\b")
+FIX_FIRST_LINE = re.compile(r"\*\*Corrigir antes de integrar:\*\*\s*sim\b", re.IGNORECASE)
+USER_WORDS = re.compile(r"usu[áa]rio:\s*[\"“].+[\"”]", re.IGNORECASE)
+TESTS_RUN_LINE = re.compile(r"\*\*Testes rodados:\*\*\s*\S")
+CORRECTION_REVIEW = re.compile(r"\*\*Review da corre[çc][ãa]o:\*\*(?P<value>.*)$", re.IGNORECASE)
+CLOSED_OK = "✅"
+CLOSED_FAIL = "❌"
+
+
+def table_rows(section):
+    """Celulas das linhas de tabela de uma secao, sem cabecalho nem regua."""
+    rows = []
+    header_seen = False
+    for line in section or []:
+        if TABLE_RULE.match(line):
+            header_seen = True
+            continue
+        found = TABLE_ROW.match(line)
+        if found and header_seen:
+            rows.append([cell.strip() for cell in found.group("cells").split("|")])
+        elif not found:
+            header_seen = False
+    return rows
 
 
 class Block:
@@ -149,6 +209,9 @@ def collect_findings(lines, mask, diagnostics):
     """Le os findings R-XX e a severidade da secao que os contem."""
     findings = []
     current_severity = None
+    severity_level = 0
+    # Titulo da secao atual quando ele nao diz a severidade; None quando diz.
+    unknown_section = ""
     current = None
 
     for index, line in enumerate(lines):
@@ -171,14 +234,21 @@ def collect_findings(lines, mask, diagnostics):
                     continue
                 current = Block(raw_id, index + 1, len(heading.group("hashes")))
                 current.severity = current_severity
+                current.unknown_section = unknown_section
                 findings.append(current)
                 continue
 
-            title = strip_decoration(heading.group("text")).lower()
+            title = plain(strip_decoration(heading.group("text")))
             for severity, keywords in SEVERITY_SECTIONS:
                 if any(word in title for word in keywords):
                     current_severity = severity
+                    severity_level = len(heading.group("hashes"))
+                    unknown_section = None
                     break
+            else:
+                # Subtitulo dentro da secao de severidade nao muda nada.
+                if unknown_section is not None or len(heading.group("hashes")) <= severity_level:
+                    unknown_section = strip_decoration(heading.group("text"))
             current = None
             continue
 
@@ -311,6 +381,7 @@ def check_coverage(lines, mask, diagnostics):
     evidencia e o arquivo onde a decisao esta materializada, nao uma expressao
     de teste.
     """
+    current_format = section_of(lines, mask, ("exemplos próprios", "exemplos proprios"))[0] is not None
     for label, keywords in COVERAGE_SECTIONS:
         section, offset = section_of(lines, mask, keywords)
         if section is None:
@@ -341,6 +412,8 @@ def check_coverage(lines, mask, diagnostics):
                 continue
             if any(mark in body for mark in NOT_COVERED):
                 continue
+            if label == "Cobertura por CA":
+                check_would_fail(entry, diagnostics, current_format)
             if not has_file_line(body):
                 diagnostics.error(
                     "{} ({}, linha {}): marcado como coberto sem citacao arquivo:linha "
@@ -355,8 +428,171 @@ def check_coverage(lines, mask, diagnostics):
                 )
 
 
+def check_would_fail(entry, diagnostics, current_format=True):
+    """CA coberto diz se o teste falharia com a afirmacao falsa - e diz que sim.
+
+    Relatorio anterior a 2.3.0 (sem a secao 'Exemplos próprios') recebe so WARN
+    pela falta do campo: o Fechamento escrito sobre ele nao pode reprovar por uma
+    regra que nao existia quando o verificador rodou.
+    """
+    answer = None
+    for line in entry.lines:
+        found = WOULD_FAIL_FIELD.search(line)
+        if found:
+            answer = strip_decoration(found.group("value")).lower()
+            break
+    if answer is None:
+        (diagnostics.error if current_format else diagnostics.warn)(
+            "{} (Cobertura por CA, linha {}): marcado como coberto sem "
+            "'**Falharia se a afirmação fosse falsa?**' - sim ou não, com o "
+            "motivo".format(entry.id, entry.line)
+        )
+    elif answer.startswith(("não", "nao")):
+        diagnostics.error(
+            "{} (Cobertura por CA, linha {}): marcado como coberto, mas o teste "
+            "nao falharia com a afirmacao falsa - e cobertura parcial, com "
+            "finding".format(entry.id, entry.line)
+        )
+
+
+def check_own_examples(lines, mask, findings, diagnostics):
+    """Exemplo proprio que quebrou a regra aponta um Bloqueante."""
+    section, offset = section_of(lines, mask, ("exemplos próprios", "exemplos proprios"))
+    if section is None:
+        diagnostics.warn(
+            "secao 'Exemplos próprios' ausente - sem ela nao da para saber se a "
+            "regra foi provada fora dos casos que alguem lembrou"
+        )
+        return
+    blockers = {f.id for f in findings if getattr(f, "severity", None) == "Bloqueante"}
+    for cells in table_rows(section):
+        broke = cells[-1] if cells else ""
+        if not broke.lower().startswith(("sim", "❌")):
+            continue
+        referenced = REFERENCED_FINDING.findall(broke)
+        if not any(identifier in blockers for identifier in referenced):
+            diagnostics.error(
+                "Exemplos próprios: '{}' quebrou a regra e nao aponta um R-XX "
+                "Bloqueante - regra quebrada por exemplo executado e comportamento "
+                "errado demonstrado".format(" | ".join(cells))
+            )
+
+
+def must_fix(finding):
+    """Segura a integracao: Bloqueante, ou Importante de comportamento errado."""
+    severity = getattr(finding, "severity", None)
+    if severity == "Bloqueante":
+        return True
+    return severity == "Importante" and any(
+        FIX_FIRST_LINE.search(line) for line in finding.lines
+    )
+
+
+def row_postponed(finding, row):
+    """Adiado pelo usuario: so vale para Importante, com as palavras dele."""
+    _, proof, result = row
+    return (
+        getattr(finding, "severity", None) != "Bloqueante"
+        and "adiado" in result.lower()
+        and bool(USER_WORDS.search(proof))
+    )
+
+
+def row_closed(finding, row):
+    if row is None:
+        return False
+    if row_postponed(finding, row):
+        return True
+    commit, proof, result = row
+    return bool(COMMIT_HASH.search(commit) and proof.strip(" `-—") and CLOSED_OK in result)
+
+
+def pending_fixes(lines, mask):
+    """IDs dos findings que ainda seguram a integracao."""
+    rows, _ = closure_rows(lines, mask)
+    return [
+        f.id
+        for f in collect_findings(lines, mask, Diagnostics())
+        if must_fix(f) and not row_closed(f, (rows or {}).get(f.id))
+    ]
+
+
+def closure_rows(lines, mask):
+    """{R-XX: (commit, prova, resultado)} da secao Fechamento, ou None sem ela."""
+    section, _ = section_of(lines, mask, ("fechamento",))
+    if section is None:
+        return None, None
+    rows = {}
+    for cells in table_rows(section):
+        if len(cells) < 4:
+            continue
+        found = REFERENCED_FINDING.search(cells[0])
+        if found:
+            rows[found.group(0)] = (cells[1], cells[2], cells[3])
+    return rows, section
+
+
+def check_closure(lines, mask, recommendation, findings, diagnostics):
+    rows, section = closure_rows(lines, mask)
+    if rows is None:
+        return
+    if not rows and recommendation != "Bloqueado" and not any(must_fix(f) for f in findings):
+        diagnostics.warn("secao 'Fechamento' sem nenhuma linha de finding - nada a fechar")
+    if not any(TESTS_RUN_LINE.search(line) for line in section):
+        diagnostics.error(
+            "Fechamento sem '**Testes rodados:**' - o comando, o resultado e o commit "
+            "em que rodaram"
+        )
+    known = {f.id for f in findings}
+    for identifier in rows:
+        if identifier not in known:
+            diagnostics.error("Fechamento cita {}, que nao e finding deste relatorio".format(identifier))
+    for finding in findings:
+        # Correcao opcional, pedida pelo usuario: sem a linha, nada a cobrar; com
+        # ela, commit, prova e resultado valem como nos outros.
+        if not must_fix(finding) and finding.id not in rows:
+            continue
+        row = rows.get(finding.id)
+        if row is None:
+            diagnostics.error(
+                "Fechamento sem linha para {} ({})".format(finding.id, finding.severity)
+            )
+            continue
+        if row_postponed(finding, row):
+            continue
+        if "adiado" in row[2].lower():
+            diagnostics.error(
+                "Fechamento de {}: so Importante pode ser adiado, e com as palavras do "
+                "usuario na coluna da prova (usuário: \"...\")".format(finding.id)
+            )
+            continue
+        commit, proof, result = row
+        if not COMMIT_HASH.search(commit):
+            diagnostics.error("Fechamento de {}: sem o commit que corrige".format(finding.id))
+        if not proof.strip(" `-—"):
+            diagnostics.error("Fechamento de {}: sem a prova (o teste que agora falharia)".format(finding.id))
+        if CLOSED_FAIL in result:
+            diagnostics.warn(
+                "Fechamento de {}: a prova continua falhando - vai ao usuario, a "
+                "branch nao integra".format(finding.id)
+            )
+        elif CLOSED_OK not in result:
+            diagnostics.error(
+                "Fechamento de {}: resultado sem ✅ ou ❌".format(finding.id)
+            )
+
+
+def review_closed(lines, mask):
+    """True quando ha Bloqueante e tudo que segura a integracao esta fechado."""
+    findings = collect_findings(lines, mask, Diagnostics())
+    if not any(getattr(f, "severity", None) == "Bloqueante" for f in findings):
+        return False
+    return not pending_fixes(lines, mask)
+
+
 def check_sensor(lines, mask, findings, diagnostics):
-    """Sensor de discriminacao: mutante sobrevivente exige finding Bloqueante.
+    """Sensor de discriminacao: mutante sobrevivente exige finding que o registre,
+    Importante ou Bloqueante.
 
     Secao ausente e WARN, nao ERROR: ha projeto legitimo sem suite executavel, e
     o gate nao inventa bloqueio onde nao ha o que medir.
@@ -369,10 +605,10 @@ def check_sensor(lines, mask, findings, diagnostics):
         )
         return
 
-    blockers = {
+    accepted = {
         finding.id
         for finding in findings
-        if getattr(finding, "severity", None) == "Bloqueante"
+        if getattr(finding, "severity", None) in ("Bloqueante", "Importante")
     }
 
     for position, line in enumerate(section):
@@ -382,18 +618,176 @@ def check_sensor(lines, mask, findings, diagnostics):
         if not referenced:
             diagnostics.error(
                 "Sensor de discriminação (linha {}): mutante sobrevivente sem R-XX "
-                "correspondente - sobrevivente e Bloqueante".format(
+                "correspondente - sobrevivente e no minimo Importante".format(
                     offset + position + 1
                 )
             )
             continue
-        if not any(identifier in blockers for identifier in referenced):
+        if not any(identifier in accepted for identifier in referenced):
             diagnostics.error(
                 "Sensor de discriminação (linha {}): mutante sobrevivente aponta "
-                "para {}, que nao e Bloqueante".format(
+                "para {}, que nao e Importante nem Bloqueante".format(
                     offset + position + 1, ", ".join(referenced)
                 )
             )
+
+
+REVIEWED_LINE = re.compile(r"\*\*Commit revisado:\*\*(?P<value>.*)$")
+
+
+def reviewed_commit(lines):
+    for line in lines:
+        found = REVIEWED_LINE.search(line)
+        if found:
+            commit = COMMIT_HASH.search(found.group("value"))
+            return commit.group(0) if commit else None
+    return None
+
+
+def check_reviewed_commit(lines, diagnostics):
+    if reviewed_commit(lines) is None:
+        diagnostics.warn(
+            "cabecalho sem '**Commit revisado:**' com o hash - sem ele nao da para "
+            "conferir que o codigo integrado e o que foi lido"
+        )
+
+
+def git(root, *args):
+    """Saida do git, ou None sem git ou em erro."""
+    try:
+        done = subprocess.run(
+            ["git", "-C", str(root), "-c", "core.quotepath=off"] + list(args),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            universal_newlines=True, encoding="utf-8", errors="replace",
+        )
+    except OSError:
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def production_files(names):
+    """Arquivos que nao sao documento nem teste."""
+    from check_tests import TEST_PATH
+
+    return [
+        n for n in names
+        if n and not n.startswith("docs/") and not n.endswith(".md") and not TEST_PATH.search(n)
+    ]
+
+
+def check_severity_sections(findings, diagnostics):
+    """Finding fora de secao de severidade: o gate nao sabe se ele segura o merge."""
+    unknown = [f for f in findings if f.unknown_section is not None]
+    if unknown:
+        diagnostics.error(
+            "finding sem severidade reconhecida: {} - mover para uma secao "
+            "'### Bloqueantes', '### Importantes' ou '### Sugestões'".format(
+                ", ".join("{} (secao '{}')".format(f.id, f.unknown_section) for f in unknown)
+            )
+        )
+
+
+def check_untreated(lines, mask, rows, waiting, diagnostics):
+    """Importante sem destino: nem corrigido, nem adiado pelo usuario."""
+    untreated = [
+        f.id for f in collect_findings(lines, mask, Diagnostics())
+        if getattr(f, "severity", None) == "Importante"
+        and f.id not in (rows or {}) and f.id not in waiting
+    ]
+    if untreated:
+        diagnostics.error(
+            "{}: Importante sem linha no Fechamento - corrigir antes de integrar, ou "
+            "registrar adiado com as palavras do usuario".format(", ".join(untreated))
+        )
+
+
+def check_correction_review(rows, section, root, diagnostics):
+    """Correcao que mexeu em producao foi lida por outro contexto."""
+    touched = {}
+    for commit_cell, _, _ in (rows or {}).values():
+        for commit in COMMIT_HASH.findall(commit_cell):
+            names = git(root, "show", "--name-only", "--format=", commit)
+            files = production_files((names or "").split("\n"))
+            if files:
+                touched[commit] = files
+    if not touched:
+        return
+    value = None
+    for line in section:
+        found = CORRECTION_REVIEW.search(line)
+        if found:
+            value = found.group("value")
+    if value is None:
+        diagnostics.error(
+            "correcao mexeu em producao ({}) sem '**Review da correção:**' no "
+            "Fechamento".format(", ".join(sorted({n for f in touched.values() for n in f})[:10]))
+        )
+        return
+    if USER_WORDS.search(value):
+        return
+    if CLOSED_FAIL in value or CLOSED_OK not in value:
+        diagnostics.error("Review da correção sem ✅: o problema achado ainda segura a integracao")
+        return
+    reviewed = COMMIT_HASH.findall(value)
+    missing = [
+        commit for commit in touched
+        if not any(git(root, "merge-base", "--is-ancestor", commit, tip) is not None
+                   for tip in reviewed)
+    ]
+    if missing:
+        diagnostics.error(
+            "Review da correção nao cobre {}: citar o commit da ponta que foi "
+            "lida".format(", ".join(missing))
+        )
+
+
+def check_integration(lines, mask, ref, root, diagnostics):
+    """O que vai para a base e o que foi conferido, e nada ficou por corrigir."""
+    check_severity_sections(collect_findings(lines, mask, Diagnostics()), diagnostics)
+    waiting = pending_fixes(lines, mask)
+    if waiting:
+        diagnostics.error(
+            "{} ainda segura(m) a integracao: sem linha fechada no Fechamento".format(
+                ", ".join(waiting)
+            )
+        )
+    rows, section = closure_rows(lines, mask)
+    failing = [i for i, row in (rows or {}).items() if CLOSED_FAIL in row[2] and i not in waiting]
+    if failing:
+        diagnostics.error(
+            "{}: a prova continua falhando no Fechamento".format(", ".join(failing))
+        )
+    check_untreated(lines, mask, rows, waiting, diagnostics)
+    check_correction_review(rows, section or [], root, diagnostics)
+    commits = [reviewed_commit(lines)]
+    for line in section or []:
+        if TESTS_RUN_LINE.search(line):
+            commits = COMMIT_HASH.findall(line) or commits
+    if commits == [None]:
+        return
+    # A linha pode citar mais de um commit, em qualquer ordem (suites diferentes):
+    # basta que um deles tenha o mesmo codigo da ponta.
+    for checked in reversed(commits):
+        names = git(root, "diff", "--name-only", checked, ref)
+        if names is None:
+            diagnostics.error(
+                "nao foi possivel comparar o commit conferido ({}) com {}".format(checked, ref)
+            )
+            return
+        found = [
+            n for n in names.split("\n")
+            if n and not n.startswith("docs/") and not n.endswith(".md")
+        ]
+        if not found:
+            return
+        if checked == commits[-1]:
+            changed = found
+    checked = commits[-1]
+    if changed:
+        diagnostics.error(
+            "codigo mudou depois do commit conferido ({}): {} - fazer o Fechamento "
+            "dessas mudancas, ou uma review nova".format(checked, ", ".join(changed[:10]))
+        )
 
 
 def check_round(path, lines, mask, diagnostics):
@@ -416,7 +810,7 @@ def check_placeholders(lines, mask, diagnostics):
         )
 
 
-def validate(path, diagnostics):
+def validate(path, diagnostics, integrate=None, root="."):
     lines = unwrap_envelope(read_lines(path))
     mask = fence_mask(lines)
 
@@ -429,7 +823,12 @@ def validate(path, diagnostics):
 
     check_coverage(lines, mask, diagnostics)
     check_sensor(lines, mask, findings, diagnostics)
+    check_own_examples(lines, mask, findings, diagnostics)
+    check_closure(lines, mask, recommendation, findings, diagnostics)
     check_round(path, lines, mask, diagnostics)
+    check_reviewed_commit(lines, diagnostics)
+    if integrate is not None:
+        check_integration(lines, mask, integrate, root, diagnostics)
     check_placeholders(lines, mask, diagnostics)
 
 
@@ -440,6 +839,8 @@ def main(argv=None):
     )
     parser.add_argument("target", nargs="?", help="arquivo ou diretorio do relatorio")
     parser.add_argument("--root", default=".", help="raiz do projeto consumidor")
+    parser.add_argument("--integrate", default=None, metavar="REF",
+                        help="antes do merge: confere que REF e o codigo revisado")
     parser.add_argument("--strict", action="store_true", help="promove warning a erro")
     args = parser.parse_args(argv)
 
@@ -456,7 +857,7 @@ def main(argv=None):
 
     diagnostics = Diagnostics()
     try:
-        validate(path, diagnostics)
+        validate(path, diagnostics, args.integrate, args.root)
     except UsageError as exc:
         return fail_usage(SCRIPT, str(exc))
 
