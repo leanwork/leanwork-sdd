@@ -15,6 +15,8 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
 > **Arquitetura de referência:** `docs/architecture/proposta-arquitetural.md`
 > **Modo:** [Ingestão / Geração / Híbrido]
 > **Artefato visual:** [caminho ou URL do protótipo]
+> **Fonte:** [vinculante | inspiração — usuário: "as palavras dele"]
+> **Capturas:** [`docs/prototype/capturas/` | não se aplica: o protótipo é HTML no repositório | lacuna: imagens só no chat]
 > **Fidelidade:** [Wireframe / Alta fidelidade]
 > **Autor:** [nome]
 > **Data:** [AAAA-MM-DD]
@@ -29,6 +31,8 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
 **Dispositivo alvo:** [Desktop-first | Mobile-first | Mobile-only | Responsivo pleno]
 
 **Stack de frontend:** [extraída da arquitetura — ex.: React 18 + Vite + Tailwind + shadcn/ui]
+
+**A fonte vincula.** Protótipo, print, quadro do Figma ou site que acompanha o pedido é o resultado que o usuário espera, e ele não precisa dizer isso. Só deixa de vincular quando o usuário o chamou de inspiração, e então a linha `Fonte` leva as palavras dele. Rótulos e frases que a fonte desenha são copiados caractere por caractere; os dados de exemplo dela (nomes, valores, datas) não são transcritos.
 
 **Origem das informações deste documento:**
 
@@ -89,17 +93,25 @@ Visão geral. O detalhe de cada tela vem na seção 4.
 
 **Estados:**
 
-| Estado | ID | Quando ocorre | O que o usuário vê | Origem |
-|---|---|---|---|---|
-| Padrão | `UI-01.default` | Há ofertas ativas | Grade de cards com preço e contador | Protótipo |
-| Vazio | `UI-01.vazio` | Nenhuma oferta ativa | Ilustração + "Nenhuma oferta no momento" | Protótipo |
-| Carregando | `UI-01.carregando` | Busca em andamento | Skeleton de 6 cards | Derivado do PRD |
-| Erro | `UI-01.erro` | Falha ao carregar | Mensagem + botão "Tentar novamente" | Derivado do PRD |
+| Estado | ID | Quando ocorre | O que o usuário vê | Origem | Captura |
+|---|---|---|---|---|---|
+| Padrão | `UI-01.default` | Há ofertas ativas | Grade de cards com preço e contador | Protótipo | `capturas/ui-01-default.png` |
+| Vazio | `UI-01.vazio` | Nenhuma oferta ativa | Ilustração + "Nenhuma oferta no momento" | Protótipo | `capturas/ui-01-vazio.png` |
+| Carregando | `UI-01.carregando` | Busca em andamento | Skeleton de 6 cards | Derivado do PRD | — |
+| Erro | `UI-01.erro` | Falha ao carregar | Mensagem + botão "Tentar novamente" | Derivado do PRD | — |
+
+**Controles:** cada controle deve um gesto — quem age, qual controle e o que a tela mostra depois. Um print mostra o botão, nunca o que ele faz.
+
+| Controle | Quem age | O que a tela mostra depois | CA |
+|---|---|---|---|
+| Card de oferta | Cliente | Abre o checkout da oferta (`UI-02`) | CA-01 |
+| "Tentar novamente" | Cliente | Repete a busca; volta a `UI-01.carregando` | CA-08 |
+
+**Decisões da tela:** ordem do conteúdo; larguras de janela atendidas; o que rola e o que fica à vista em lista longa ou tabela larga; o que confirma uma ação destrutiva. Cada uma é resposta de uma linha ou `n/a porque [motivo]`.
 
 **Elementos principais:**
 
-- [Campo/componente — comportamento relevante em uma linha]
-- [Campo/componente — comportamento relevante em uma linha]
+- [Só o que a tabela de controles e a de estados não dizem — campo ou componente e o comportamento relevante em uma linha]
 
 **Navegação:**
 
@@ -144,27 +156,15 @@ flowchart LR
 
 ---
 
-## 7. Cobertura do PRD
+## 7. Lacunas de cobertura do PRD
 
-Verificação cruzada — onde cada regra e cenário do PRD acontece na interface.
+Só o que **não** acontece em tela. A matriz completa (cada `RN` e `CA` com a tela e a tarefa) sai do `/leanwork-trace`, e repeti-la aqui é duplicar o que a seção 4 e o plano já dizem. Uma linha por lacuna; sem lacuna, escrever "nenhuma".
 
-### Regras de negócio
-
-| RN | Manifesta em | Status |
+| Item | O que falta | Decisão necessária |
 |---|---|---|
-| RN-01 | UI-01, UI-04 | ✅ Coberta |
-| RN-03 | UI-02 (`.limiteExcedido`) | ✅ Coberta |
-| RN-05 | UI-02 (`.esgotado`) | ✅ Coberta |
-| RN-07 | — | ⚠️ Regra de backend (cancelamento pelo SAC) — sem interface neste PRD |
-
-### Cenários Gherkin
-
-| CA | Acontece em | Status |
-|---|---|---|
-| CA-01 | UI-01 → UI-02 → UI-03 | ✅ Coberto |
-| CA-05 | UI-02 (`.limiteExcedido`) | ✅ Coberto |
-| CA-06 | UI-02 (`.esgotado`) | ✅ Coberto |
-| CA-09 | — | ❌ **Sem tela** — cenário de relatório administrativo não previsto no protótipo |
+| CA-09 | Cenário de relatório administrativo sem tela | Gerar tela, mover o CA para outro PRD ou aceitar como backend |
+| RN-07 | Regra de backend (cancelamento pelo SAC), sem interface neste PRD | Declarado como backend; nenhuma ação |
+| Controle "Exportar" (UI-04) | Nenhum `CA-XX` descreve o que ele faz | Escrever o cenário no PRD ou tirar o controle |
 
 ---
 
@@ -178,6 +178,14 @@ de execução, ou ser explicitamente aceito como fora de escopo.
 | 1 | CA-09 sem tela correspondente | Cenário do PRD não tem onde acontecer | Gerar tela, mover CA-09 para outro PRD, ou aceitar como backend |
 | 2 | Estados de erro não estavam no protótipo original | Derivados do PRD, não validados visualmente | Validar com design antes de implementar |
 | 3 | Tokens de cor aproximados (extraídos de imagem) | Implementação pode divergir do design | Obter valores exatos ou aceitar aproximação |
+
+### Diferenças em relação à fonte
+
+Mudar, tirar ou renomear algo que a fonte vinculante desenha é decisão do usuário: a skill pergunta, com a recomendação, e a resposta entra aqui com as palavras dele. Diferença sem decisão registrada não existe; é divergência silenciosa. Sem diferenças, escrever "nenhuma".
+
+| Item | O que a fonte desenha | O que a SPEC-UI faz | Decisão do usuário |
+|---|---|---|---|
+| Botão "Comprar agora" (UI-02) | Texto "Comprar agora" | Texto "Confirmar compra" | usuário: "pode trocar, o jurídico pediu" |
 
 ---
 
@@ -215,11 +223,15 @@ Cada estado ganha ID com sufixo (`UI-02.limiteExcedido`), permitindo que a taref
 
 Existe por um motivo prático: sem essa seção, o `planner-leanwork` cria uma tarefa "implementar card de oferta" na tela de listagem e outra igual na tela de admin. Com ela, cria uma tarefa de componente e duas de composição.
 
-### Seção 7 — Cobertura
+### Seção 7 — Lacunas de cobertura
 
-O cruzamento reverso é o que diferencia esta fase de "documentar telas". Percorrer o PRD e verificar onde cada `RN` e `CA` acontece revela lacunas que ninguém veria olhando só o protótipo.
+O cruzamento reverso é o que diferencia esta fase de "documentar telas". Percorrer o PRD e verificar onde cada `RN` e `CA` acontece revela lacunas que ninguém veria olhando só o protótipo. A seção lista só as lacunas; a matriz inteira é do `/leanwork-trace`.
 
-`RN` sem manifestação em tela **não é necessariamente problema** — pode ser regra de backend. Mas precisa estar declarado como tal, não omitido.
+`RN` sem manifestação em tela **não é necessariamente problema** — pode ser regra de backend. Mas precisa estar declarado como tal, não omitido. Controle sem `CA-XX` entra aqui também.
+
+### Controles e capturas
+
+A tabela de controles é o que impede o botão "que está no print e que ninguém sabe o que faz". A coluna `Captura` liga cada estado desenhado ao arquivo em `docs/prototype/capturas/`, que é o insumo da verificação visual da review. Estado sem captura (derivado do PRD) fica com `—`.
 
 ### Seção 8 — Lacunas
 

@@ -9,7 +9,7 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
 ````markdown
 # Proposta Arquitetural — [Nome do projeto/sistema]
 
-> Cliente: [nome ou "interno Leanwork"] · Documento gerado em [data] · Versão 0.1
+> Cliente: [nome ou "interno Leanwork"] · Documento gerado em [data] · Versão 0.1 (histórico na seção 13)
 
 ## 1. Sumário executivo
 
@@ -37,6 +37,13 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
 
 ### 2.4 Usuários e cargas esperadas
 [Perfis, volumes, padrões de uso. Ordem de grandeza basta.]
+
+### 2.5 O que já existe *(só quando há código a evoluir)*
+[O que o repositório já tem e esta arquitetura reaproveita, para não construir de novo.]
+
+| Componente | Local | Como é usado |
+|---|---|---|
+| [módulo, serviço, padrão] | `src/caminho/arquivo` | [estende, importa, segue o mesmo padrão] |
 
 ---
 
@@ -68,12 +75,13 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
 
 ## 5. Decisões arquiteturais (ADRs resumidos)
 
-[Lista numerada das decisões centrais. Cada uma com: contexto, decisão, justificativa, alternativas consideradas, consequências. **IDs `ADR-XX` são ponto de costura do pipeline SDD** — o PRD e o plano de execução referenciam essas decisões pelos IDs. Mantenha numeração sequencial; ADRs revogadas usam marcação `~~ADR-XX~~ (revogada por ADR-YY)` sem reúso de número.]
+[Só entra aqui decisão que custa caro reverter, não é a escolha óbvia e tem alternativa real; os três juntos. Decisão barata de reverter vira uma linha em "Trade-offs". Sem nenhuma que passe, escrever "Nenhuma decisão cara de reverter nesta proposta" e seguir. Lista numerada das decisões centrais. Cada uma com: contexto, decisão, justificativa, alternativas consideradas, consequências. **IDs `ADR-XX` são ponto de costura do pipeline SDD** — o PRD e o plano de execução referenciam essas decisões pelos IDs. Mantenha numeração sequencial; ADRs revogadas usam marcação `~~ADR-XX~~ (revogada por ADR-YY)` sem reúso de número.]
 
 ### ADR-001: [Título da decisão, ex.: Adotar arquitetura em camadas (monolito modular)]
 
 - **Contexto**: [O que motivou essa decisão? Qual atributo de qualidade ou restrição forçou?]
 - **Decisão**: [O que foi decidido. Frase afirmativa.]
+- **Aprovação:** [AAAA-MM-DD — usuário: "as palavras dele"]
 - **Justificativa**: [Por quê — referência clara aos objetivos/atributos/restrições. Não vale "porque é boa prática".]
 - **Alternativas consideradas**:
   - [Alternativa A] — descartada porque [razão]
@@ -82,7 +90,7 @@ As cercas de quatro crases que delimitam o bloco abaixo são o envelope deste ar
   - Positivas: [...]
   - Negativas / dívidas plantadas: [...]
 
-[Repita para 3–7 decisões centrais. Não documente decisões triviais.]
+[Repita para cada decisão que passa nos três critérios, sem meta de quantidade. Não documente decisões triviais. A escolha entre abordagens foi do usuário; registrar quem escolheu e a recomendação original se divergiram.]
 
 ---
 
@@ -135,6 +143,14 @@ flowchart TB
 
 [Apenas para containers que merecem zoom. Geralmente o "API" ou o componente de domínio mais complexo. Ignore se for genérico.]
 
+### 6.4 O que nunca pode acontecer
+
+[O que o negócio disse que jamais pode ocorrer, e o mecanismo que impede. Linha sem mecanismo volta ao usuário como pergunta. O PRD transforma cada uma em `RN-XX`.]
+
+| # | Nunca | Mecanismo e onde vive | ADR |
+|---|---|---|---|
+| N1 | [cobrar duas vezes o mesmo pedido] | [chave de idempotência no gateway, tabela `pagamentos`, transação única] | [ADR-XX ou —] |
+
 ---
 
 ## 7. Fluxos críticos
@@ -185,10 +201,12 @@ sequenceDiagram
 
 ## 10. Riscos e mitigações
 
-| Risco | Impacto | Probabilidade | Mitigação |
-|---|---|---|---|
-| Integração com legado X falhar | Alto | Média | PoC de integração na primeira sprint |
-| Time sem experiência em Y | Médio | Alta | Treinamento + pair programming nas primeiras semanas |
+[Com código existente, risco do código tem local: `arquivo:linha`, e toda linha traz mitigação. "Nenhum encontrado" é entrada válida.]
+
+| Risco | Onde (`arquivo:linha`, se for código) | Impacto | Probabilidade | Mitigação |
+|---|---|---|---|---|
+| Integração com legado X falhar | — | Alto | Média | PoC de integração na primeira sprint |
+| Consulta sem índice na listagem | `src/Pedidos/Repo.cs:88` | Médio | Alta | Índice composto; tarefa no plano |
 
 ---
 
@@ -210,4 +228,15 @@ sequenceDiagram
 - Detalhes de segurança aplicacional → documento separado de threat modeling
 - Cronograma e estimativa → backlog/planejamento de sprint
 - Detalhes de UI/UX → design system / Figma
+- **Sugestões não incluídas:** o que a skill considerou útil e ninguém pediu, com uma frase do motivo. Nada daqui está na arquitetura.
+
+---
+
+## 13. Histórico de mudanças
+
+[Uma linha por versão. A proposta é atualizada, não refeita: ADR novo recebe o próximo número, ADR trocado é marcado revogado e mantido.]
+
+| Versão | Data | O que mudou | ADR |
+|---|---|---|---|
+| 0.1 | [AAAA-MM-DD] | Proposta inicial | ADR-001 a ADR-00N |
 ````

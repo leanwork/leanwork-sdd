@@ -95,7 +95,11 @@ Se a stack detectada tem catálogo no plugin — `${CLAUDE_PLUGIN_ROOT}/stacks/<
 
 Ler o `README.md` do catálogo antes de perguntar, para responder dúvida sobre o conteúdo sem chutar. Em A ou B, gravar a linha no formato do template (`references/claude-md-root-template.md`, seção "Segurança e desempenho"). Em C, não gravar nada e não perguntar de novo na mesma execução. O catálogo é oferta, não padrão da skill: sem aceite, o `CLAUDE.md` fica sem ele.
 
-### 2.4 Lacunas
+### 2.4 REVIEW.md
+
+No escopo raiz, gerar também o `REVIEW.md` a partir de `references/review-md-template.md`: severidade, o que ignorar e as regras de review do projeto. Mesmas regras do `CLAUDE.md`: mostrar antes de gravar, só mexer dentro dos marcadores, nada sem fonte. Arquivo existente sem marcadores não é tocado. Avisar que o `/code-review` só o aplica depois de integrado à branch padrão e, num clone, quando o git local sabe qual é ela (`git remote set-head origin --auto`).
+
+### 2.5 Lacunas
 
 Quando uma seção não tiver fonte:
 
@@ -240,5 +244,6 @@ A sugestão é sempre **um convite, não uma etapa obrigatória**. Se o usuário
 
 - `references/claude-md-root-template.md` — template do CLAUDE.md da raiz
 - `references/claude-md-module-template.md` — template do CLAUDE.md de módulo
+- `references/review-md-template.md` — template do REVIEW.md, lido pelo `/code-review`
 - `references/command-detection.md` — como detectar comandos reais por ecossistema
 - `references/permission-catalog.md` — receitas de `allow`/`ask`/`deny` por ecossistema, com deny universal de segredos

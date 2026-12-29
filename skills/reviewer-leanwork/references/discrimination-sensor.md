@@ -69,7 +69,7 @@ Escolher a mutação pela **implementação errada mais provável** daquele trec
 
 ### 4. Rodar os testes
 
-Rodar, contra o scratch, os testes que cobrem o código mutado. A suíte inteira serve, mas é desperdício quando o alvo é conhecido.
+Rodar, contra o scratch, os testes que cobrem o código mutado. Não rodar a suíte inteira: ela já rodou na implementação.
 
 ### 5. Confirmar que o mutante morreu, e descartar o scratch
 
@@ -95,7 +95,7 @@ Este é o passo que torna a técnica segura, e é o primeiro a ser cortado numa 
 
 ### 7. Interpretar o resultado
 
-**Mutante sobrevivente** — os testes passaram com o defeito no lugar — significa que os testes não discriminam aquele comportamento: **finding `Bloqueante`**. Teste que não pega o bug é teste que não existe.
+**Mutante sobrevivente** — os testes passaram com o defeito no lugar — significa que os testes não discriminam aquele comportamento: **finding `Importante`**. O código entregue não está errado por isso; o que falta é a prova. Se, ao investigar, um teste descartável mostrar que o comportamento **está** errado, é outro finding, `Bloqueante`, com essa prova.
 
 O finding aponta a **asserção fraca**, não a mutação. A correção certa é fortalecer a asserção para verificar o comportamento real; a correção errada é acrescentar um teste que mate exatamente aquela mutação e mais nada.
 

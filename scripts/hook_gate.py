@@ -4,6 +4,7 @@
 Disparado por `hooks/hooks.json` depois de `Write` ou `Edit`. Le do stdin o JSON
 do evento, pega `tool_input.file_path` e decide pelo caminho:
 
+- `docs/prds/*.md`    -> `validate_prd.py`
 - `docs/plans/*.md`   -> `validate_plan.py`
 - `docs/reviews/*.md` -> `validate_review.py`
 - qualquer outro      -> nada a fazer, exit 0
@@ -31,6 +32,7 @@ SCRIPT = "hook_gate"
 SCRIPTS_DIR = Path(__file__).resolve().parent
 
 GATES = (
+    (("docs", "prds"), "validate_prd.py"),
     (("docs", "plans"), "validate_plan.py"),
     (("docs", "reviews"), "validate_review.py"),
 )

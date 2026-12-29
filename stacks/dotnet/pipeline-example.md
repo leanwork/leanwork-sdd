@@ -177,8 +177,11 @@ Fatia vertical por `CA-XX`: cada tarefa de comportamento fecha um cenário ponta
 # Plano de Execução: Ofertas Relâmpago
 
 **PRD de referência:** `docs/prds/PRD-001-ofertas-relampago.md`
+**Tipo:** Completa
+**Decisão arquitetural:** ADR-002 (nova)
 **Cliente/Produto:** Contoso — e-commerce
 **Status:** Em execução
+**Aprovação:** 2026-06-10 — usuário: "pode seguir com as quatro tarefas"
 
 ## 1. Resumo executivo
 
@@ -187,6 +190,17 @@ Uma fundação horizontal (entidade e migration) e três fatias verticais, uma p
 ## 2. Estratégia de entrega
 
 **Modelo de entrega:** incremental, atrás da feature flag `ofertas-relampago`, desligada até `T-04` fechar.
+
+## 3. Padrão de testes
+
+**Fonte:** `CLAUDE.md` (seção Comandos) e amostra de `tests/Ofertas.Tests` e `tests/Ofertas.IntegrationTests`.
+
+| Camada | Tipo | Profundidade esperada | Onde ficam | Comando |
+|---|---|---|---|---|
+| Handler e domínio | unit | 1:1 com os `CA`, todo ramo de regra | `tests/Ofertas.Tests/` | `dotnet test tests/Ofertas.Tests` |
+| Endpoint e persistência | integration (banco real) | caminho feliz, borda e erro de cada rota | `tests/Ofertas.IntegrationTests/` | `dotnet test tests/Ofertas.IntegrationTests` |
+| Componente de tela | component | cada estado de `Telas:` | `web/src/**/*.test.tsx` | `npm test --prefix web` |
+| Entidade e configuração | nenhum | só o build | — | `dotnet build` |
 
 ## 5. Fases
 
@@ -219,6 +233,7 @@ Fatia horizontal por exceção: migration isolada, revisável e reversível por 
 - **Implementa:** RN-01, RN-05
 - **Valida:** CA-01
 - **Telas:** UI-01, UI-02 (default, carregando)
+- **Reaproveita:** o handler de compra comum e seu teste de integração
 - **Portas de mão única:** contrato público — rota `POST /api/ofertas/{id}/compras`
 
 **Descrição:**
@@ -229,13 +244,13 @@ Caminho feliz ponta a ponta: listagem, checkout, handler MediatR de compra, decr
 - `UI-02.carregando` trava o formulário enquanto a confirmação processa
 
 **Testes a escrever:**
-- *Integration:* `CA_01_Compra_com_sucesso_decrementa_estoque` — `POST` contra banco real, asserção sobre o estoque persistido
+- *Integration:* CA-01 — compra de 1 unidade com estoque 10 deixa 9 persistido e o pedido com o preço promocional — prova: `CA_01_Compra_com_sucesso_decrementa_estoque` (`POST` contra banco real)
 - *Component:* estados `default` e `carregando` da `UI-02`
 
 #### T-03 — Respeitar o estoque em compras concorrentes
 
 - **Status:** Bloqueado
-- **Bloqueio:** R-01 (REVIEW-T-03-2026-06-15) — o teste de CA-03 não exercita concorrência
+- **Bloqueio:** R-01 (REVIEW-PLAN-001-T-03-2026-06-15) — duas compras simultâneas vendem a última unidade duas vezes
 - **Complexidade:** Alta
 - **Depende de:** T-02
 - **Implementa:** RN-05
@@ -252,7 +267,7 @@ Transação `Serializable` com `SELECT ... WITH (UPDLOCK, ROWLOCK)` na leitura d
 - Sem o `UPDLOCK`, o teste de concorrência falha
 
 **Testes a escrever:**
-- *Stress (xUnit + threads, banco real):* `CA_03_Compra_concorrente_respeita_estoque_atomico` — 100 compras concorrentes com estoque 10 → 10 sucessos, 90 rejeições, estoque final 0
+- *Stress (xUnit + threads, banco real):* CA-03 — 100 compras concorrentes com estoque 10 dão 10 sucessos, 90 rejeições e estoque final 0 — prova: `CA_03_Compra_concorrente_respeita_estoque_atomico`
 
 **Riscos / pontos de atenção:**
 - Lock pessimista tem custo de bloqueio — monitorar `sys.dm_tran_locks` na primeira janela de Black Friday
@@ -274,7 +289,7 @@ Rejeição antes de tocar o estoque, com erro de negócio. O checkout mostra `UI
 - Segunda compra do mesmo cliente na mesma oferta é rejeitada com "Limite de 1 unidade por cliente nesta oferta" e o estoque não muda (CA-02)
 
 **Testes a escrever:**
-- *Integration:* `CA_02_Segunda_compra_do_mesmo_cliente_e_rejeitada`
+- *Integration:* CA-02 — segunda compra do mesmo cliente é rejeitada com "Limite de 1 unidade por cliente nesta oferta" e o estoque não muda — prova: `CA_02_Segunda_compra_do_mesmo_cliente_e_rejeitada`
 - *Component:* o estado `limiteExcedido` da `UI-02` mantém o resumo do item visível
 
 ## 9. Pontos de validação humana
@@ -303,35 +318,36 @@ O review fecha o ciclo: lê o código contra a tarefa, a tarefa contra o PRD, e 
 > **PRD de referência:** `docs/prds/PRD-001-ofertas-relampago.md`
 > **Reviewer:** Claude (skill `reviewer-leanwork`, sub-agente de contexto limpo)
 > **Data:** 2026-06-15
+> **Commit revisado:** `4f2a91c`
 > **Round:** 1
 > **Recomendação final:** ⛔ Bloqueado
 
 ## Sumário executivo
 
-O handler está bem estruturado e a ADR-002 foi respeitada literalmente. O bloqueio é de cobertura: o teste que carrega o nome de `CA-03` não reproduz concorrência, então o cenário que justifica a decisão arquitetural inteira segue sem prova.
+O handler está bem estruturado, mas a oferta é lida fora da transação: o `UPDLOCK` é solto antes do decremento, e duas compras simultâneas vendem a última unidade duas vezes. O teste que carrega o nome de `CA-03` não viu, porque compra em sequência.
 
 **Cobertura da tarefa:**
 
 | Item | Esperado | Entregue | Status |
 |------|----------|----------|--------|
 | Regras implementadas (RN) | RN-05 | RN-05 — `ComprarOfertaHandler.cs:41` | ✅ |
-| Cenários validados (CA) | CA-03 | teste existe pelo nome, não pelo comportamento | ⛔ Ver R-01 |
-| Decisões base (ADR) | ADR-002 | `UPDLOCK, ROWLOCK` em `FlashSaleRepository.cs:27` | ✅ |
+| Cenários validados (CA) | CA-03 | teste existe pelo nome, não pelo comportamento | ❌ Ver R-01 |
+| Decisões base (ADR) | ADR-002 | `UPDLOCK, ROWLOCK` em `FlashSaleRepository.cs:27`, fora da transação | ❌ Ver R-01 |
 | Telas e estados (UI) | UI-02 (esgotado) | `checkout.tsx:63` | ✅ |
-| Testes prometidos | 1 (stress) | 1, sem concorrência | ⛔ Ver R-01 |
+| Testes prometidos | 1 (stress) | 1, sem concorrência | ❌ Ver R-01 |
 
 ## Findings detalhados
 
 ### 🔴 Bloqueantes
 
-#### R-01 — O teste de CA-03 não exercita concorrência
+#### R-01 — Duas compras simultâneas vendem a última unidade duas vezes
 
-- **Eixo:** 4. Cobertura de teste
+- **Eixo:** 3. Aderência ao spec
 - **Referência cruzada:** CA-03, RN-05, ADR-002
-- **Evidência:** `tests/Contoso.Application.Tests/FlashSale/ComprarOfertaHandlerTests.cs:88`
-- **Descrição:** `CA_03_Compra_concorrente_respeita_estoque_atomico` dispara as compras em sequência, contra repositório em memória. Não há duas transações vivas ao mesmo tempo, então o `UPDLOCK` nunca é disputado. O sensor de discriminação confirmou: com o `UPDLOCK` removido, a suíte continua verde — mutante sobrevivente.
-- **Por quê é Bloqueante:** CA-03 é o único cenário que prova a ADR-002, e overselling tem custo regulatório declarado no contexto da decisão. Um teste que passa com o lock removido dá falsa segurança exatamente no ponto de maior risco.
-- **Sugestão de correção:** promover para teste de integração com banco real e N threads, como prevê "Testes a escrever" da T-03 (*Stress*), e verificar que a versão sem `UPDLOCK` falha.
+- **Evidência:** `src/Contoso.Application/Features/FlashSale/Commands/ComprarOferta/ComprarOfertaHandler.cs:34`; teste em `tests/Contoso.Application.Tests/FlashSale/ComprarOfertaHandlerTests.cs:88`
+- **Descrição:** `CA_03_Compra_concorrente_respeita_estoque_atomico` dispara as compras em sequência, contra repositório em memória, e passa. Um teste descartável com duas compras simultâneas no banco real, estoque 1, deu 2 sucessos: o handler lê a oferta antes de abrir a transação, então o `UPDLOCK` já foi solto quando o estoque é decrementado.
+- **Por quê é Bloqueante:** o comportamento errado foi demonstrado, e overselling tem custo regulatório declarado no contexto da ADR-002. O teste fraco sozinho, com o código certo, seria `Importante`.
+- **Sugestão de correção:** ler a oferta dentro da transação `Serializable`; promover o teste para teste de integração com banco real e N threads, como prevê "Testes a escrever" da T-03 (*Stress*), e verificar que a versão sem `UPDLOCK` falha.
 
 ## Sensor de discriminação
 
@@ -344,16 +360,22 @@ O handler está bem estruturado e a ADR-002 foi respeitada literalmente. O bloqu
 | 1 | `src/Contoso.Infrastructure/Persistence/Repositories/FlashSaleRepository.cs:27` | `WITH (UPDLOCK, ROWLOCK)` removido da leitura da oferta | ❌ Sobreviveu → R-01 |
 | 2 | `src/Contoso.Application/Features/FlashSale/Commands/ComprarOferta/ComprarOfertaHandler.cs:41` | Decremento `EstoqueRestante -= 1` removido | ✅ Morto |
 
+## Exemplos próprios
+
+| RN | Valor testado | Esperado pela regra | Obtido | Quebrou? |
+|---|---|---|---|---|
+| RN-05 | estoque 1, duas compras em transações simultâneas contra o banco real | 1 sucesso, 1 rejeição, estoque 0 | 2 sucessos | sim → R-01 |
+
 ## Cobertura por CA (Valida)
 
 ### CA-03 — Estoque da oferta esgota durante compras concorrentes
 
 - **Teste correspondente:** `ComprarOfertaHandlerTests.cs:88` — existe pelo nome, não pelo comportamento
-- **Status:** ⛔ Não coberto — ver R-01
+- **Status:** ❌ Não coberto — ver R-01
 
 ## Notas ao processo (não-findings)
 
-- **Plano precisa de atualização:** T-03 volta a `Status: Bloqueado`, com `Bloqueio: R-01 (REVIEW-T-03-2026-06-15)`. O round 2 vira `REVIEW-T-03-2026-06-17-round2.md`, com numeração de `R-XX` reiniciada e referência cruzada na seção "Round anterior".
+- **Plano precisa de atualização:** T-03 volta a `Status: Bloqueado`, com `Bloqueio: R-01 (REVIEW-PLAN-001-T-03-2026-06-15)`. A correção é um commit com `Corrige R-01 (REVIEW-PLAN-001-T-03-2026-06-15)` e o teste de stress; o próximo `/leanwork-review T-03` escreve a seção "Fechamento" neste relatório, sem review nova da tarefa.
 ````
 
 ---
@@ -367,14 +389,14 @@ Saída do `trace.py` com os cinco fragmentos acima gravados nas pastas de `templ
 |---|---|---|---|---|---|
 | CA-01 | RN-01, RN-05 | ADR-002 | UI-01, UI-02 | T-02 | — |
 | CA-02 | RN-03 | — | UI-02 | T-04 | — |
-| CA-03 | RN-05 | ADR-002 | UI-02 | T-03 | REVIEW-T-03-2026-06-15.md (Bloqueado) |
+| CA-03 | RN-05 | ADR-002 | UI-02 | T-03 | REVIEW-PLAN-001-T-03-2026-06-15.md (Bloqueado) |
 
 ## Lacunas
 
 - **RN sem cenário:** RN-07
 - **Tarefa sem Implementa nem Valida (legítimo se estrutural):** T-01
 - **Concluído sem review:** T-01, T-02
-- **Review bloqueado sem round seguinte:** T-03 (REVIEW-T-03-2026-06-15.md)
+- **Review bloqueado sem round seguinte:** T-03 (REVIEW-PLAN-001-T-03-2026-06-15.md)
 
 > Aviso: sem git no projeto: coluna de commits omitida
 <!-- trace:end -->
@@ -386,8 +408,59 @@ As lacunas acima são as mecânicas, que o script acha sozinho. O que pede julga
 - **RN-07 sem cenário:** "cancelamento só pelo SAC" está declarada, mas sem `CA` → regra não testada. Provavelmente o cancelamento vai virar feature separada (PRD-002). Decidir: mover a RN-07 para o outro PRD ou acrescentar um `CA-04` aqui.
 - **T-01 sem `Implementa` nem `Valida`:** legítimo — é a fundação horizontal, sem comportamento a fechar.
 - **T-01 e T-02 concluídas sem review:** gap real. O `/leanwork-pipeline` sugere `/leanwork-review` para as duas antes de abrir a `T-04`.
-- **T-03 com review bloqueado:** a `T-03` *valida* `CA-03` na matriz, e foi o review que descobriu que o teste não prova o cenário. **O trace verifica menção, não execução** — os dois são complementares, não substitutos.
+- **T-03 com review bloqueado:** a `T-03` *valida* `CA-03` na matriz, e foi o review que descobriu que o cenário falha com concorrência de verdade. **O trace verifica menção, não execução** — os dois são complementares, não substitutos.
 - **Commits:** num repositório real, a matriz ganha a coluna `Commits` lida do `git log` pelo trailer `Refs:`. Aqui os fragmentos estão fora de um repositório git, e o script avisa que omitiu a coluna em vez de deixá-la vazia.
+
+---
+
+## Um bug, três meses depois
+
+A mesma demanda em produção. O suporte relata que um cliente comprou duas unidades na mesma oferta. A triagem acha a `RN-03` ("uma por cliente"): a regra existe e o código a descumpre, então a trilha é **Correção**. O número é o próximo livre, e quem liga o plano ao PRD é o cabeçalho. O plano abaixo está como ficou depois da execução, com `Causa:`, `Origem:` e `Falhou antes:` preenchidos.
+
+````markdown
+# Plano de Execução: Limite por cliente ignora maiúsculas no e-mail
+
+**Tipo:** Correção
+**PRD de referência:** `docs/prds/PRD-001-ofertas-relampago.md`
+**Decisão arquitetural:** nenhuma
+**Urgência:** não
+**Origem da demanda:** suporte, item 4821 do Azure DevOps
+**Cliente/Produto:** Contoso — e-commerce
+**Status:** Concluído
+**Aprovação:** 2026-09-14 — usuário: "pode corrigir"
+
+## Motivo
+
+O código descumpre a RN-03. Nenhuma regra muda e não há porta de mão única.
+
+## Impacto
+
+- **Comprovado:** `CA_02_Segunda_compra_do_mesmo_cliente_e_rejeitada` (T-04 do PLAN-001) continua verde, sem alteração
+- **Suspeita:** nenhuma
+
+#### T-01 — Comparar o cliente sem diferenciar maiúsculas
+
+- **Status:** Concluído
+- **Complexidade:** Baixa
+- **Depende de:** nenhuma
+- **Implementa:** RN-03
+- **Sintoma:** com compra feita por `ana@contoso.com`, `Ana@contoso.com` compra de novo; devia receber "Limite de 1 unidade por cliente nesta oferta"
+- **Causa:** a consulta do limite compara o e-mail com a colação binária da coluna
+- **Origem:** `9c1d3e7`, PLAN-001/T-04; a review da T-04 só testou o mesmo e-mail
+- **Falhou antes:** `dotnet test --filter RN_03` — 1 falhou: esperado 422, obtido 201
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+Normaliza o e-mail na consulta do limite. A coluna não muda.
+
+**Critério de aceite (testável):**
+- Segunda compra com o e-mail em outra caixa é rejeitada, e o estoque não muda
+
+**Testes a escrever:**
+- *Integration:* RN-03 — segunda compra com `Ana@contoso.com` devolve 422 e o estoque continua 9 — prova: `RN_03_Limite_ignora_maiusculas_no_email`
+````
+
+Depois, `trace.py --file` na linha corrigida leva ao commit, ao `PLAN-002/T-01`, à `RN-03` e ao PRD.
 
 ---
 
@@ -402,6 +475,7 @@ As lacunas acima são as mecânicas, que o script acha sozinho. O que pede julga
 - **Tarefa que materializa decisão arquitetural** (T-03 cita ADR-002)
 - **Finding que reabre a tarefa** (R-01 devolve T-03 para `Bloqueado`, com o motivo em `**Bloqueio:**`)
 - **Elo código → requisito pelo trailer** (`Refs: T-03, CA-03, ADR-002, UI-02.esgotado`)
+- **Bug ligado à regra que descumpria**, com causa, commit de origem e o teste que falhou antes
 - **Matriz gerada por script** (a mesma saída que o `trace.py` produz, conferida pelo selftest)
 - **Limite do trace exposto** (CA-03 parecia coberto; só o review viu que não)
 - **Nomes de teste seguindo a convenção** `CA_XX_descricao`

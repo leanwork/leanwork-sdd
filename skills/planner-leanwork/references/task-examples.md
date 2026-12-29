@@ -56,7 +56,7 @@ comportamento ainda — apenas estrutura.
 - [ ] Mapeamento aplica constraint e índice
 
 **Testes a escrever:**
-- *Não aplicável* — tarefa estrutural. Testes virão nas tarefas T-04 (handler) e T-08 (validação).
+- *Não aplicável* — entidade e mapeamento pedem só o build no Padrão de testes; constraint e índice se conferem no dry-run da migration (critério de aceite). Não escrever "testes virão na T-04": teste não se adia.
 
 **Riscos / pontos de atenção:**
 - Padrão de nomenclatura do projeto usa algum sufixo específico para entidades? Verificar antes em `CLAUDE.md`.
@@ -94,11 +94,11 @@ técnicas subirem para o tratamento de erro global.
 - [ ] Exceções técnicas (timeout de banco, etc.) não são convertidas em exceção de negócio
 
 **Testes a escrever:**
-- *Unit:* `CA_04_compra_com_sucesso_decrementa_estoque`,
-  `handler_lanca_excecao_de_negocio_quando_estoque_zero`,
+- *Unit:* CA-04 — compra de 1 unidade com estoque 10 deixa estoque 9 e 1 registro de venda — prova: `CA_04_compra_com_sucesso_decrementa_estoque`
+- *Stress (execução concorrente):* CA-06 — 100 compras concorrentes com estoque 10 dão exatamente 10 sucessos e estoque final 0 — prova: `CA_06_100_compras_concorrentes_respeitam_estoque_atomico`
+- *Unit:* `handler_lanca_excecao_de_negocio_quando_estoque_zero`,
   `handler_lanca_excecao_de_negocio_quando_cliente_ja_comprou`
 - *Integration:* `compra_em_oferta_ativa_persiste_em_banco_real`
-- *Stress (execução concorrente):* `CA_06_100_compras_concorrentes_respeitam_estoque_atomico`
 
 **Riscos / pontos de atenção:**
 - Lock pessimista em produção tem custo de bloqueio — monitorar contenção de locks
@@ -142,9 +142,11 @@ via tratamento de erro global.
 
 **Testes a escrever:**
 - *Integration (com cliente HTTP de teste):*
-  `POST_comprar_flash_sale_retorna_200_quando_valido`,
-  `POST_comprar_flash_sale_retorna_422_quando_estoque_zero`,
-  `POST_comprar_flash_sale_retorna_401_sem_autenticacao`
+  - CA-04 — compra autenticada com estoque devolve 200 e o corpo traz o pedido — prova: `CA_04_POST_comprar_retorna_200_quando_valido`
+  - CA-05 — segunda compra do mesmo cliente devolve 422 com "Limite de 1 unidade por cliente" — prova: `CA_05_POST_comprar_retorna_422_no_limite_por_cliente`
+  - CA-06 — compra com estoque 0 devolve 422 com "Produto esgotado nesta oferta" — prova: `CA_06_POST_comprar_retorna_422_quando_estoque_zero`
+  - CA-07 — compra fora da janela devolve 422 com "Oferta encerrada" — prova: `CA_07_POST_comprar_retorna_422_fora_da_janela`
+  - `POST_comprar_retorna_401_sem_autenticacao`
 
 **Riscos / pontos de atenção:**
 - Verificar se rate limiting do endpoint precisa ser mais restrito que o padrão
@@ -259,7 +261,7 @@ não cobrir a funcionalidade inteira nesta tarefa.
       retorna 200 e decrementa estoque em 1
 
 **Testes a escrever:**
-- *Integration (com cliente HTTP de teste):* `CA_04_compra_com_sucesso_decrementa_estoque`
+- *Integration (com cliente HTTP de teste):* CA-04 — `POST` com estoque 10 devolve 200 e o estoque persistido fica 9 — prova: `CA_04_compra_com_sucesso_decrementa_estoque`
 
 **Riscos / pontos de atenção:**
 - Concorrência (CA-06) e limite por cliente (RN-05) ficam para a fatia

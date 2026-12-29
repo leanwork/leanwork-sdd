@@ -126,6 +126,18 @@ Esse mapeamento é o principal argumento para a fase de protótipo existir no pi
 
 ---
 
+## Decisões que toda tela carrega
+
+Além dos estados, cada tela decide as mesmas coisas, e protótipo estático raramente as mostra. Cada uma é uma resposta de uma linha na SPEC-UI ou `n/a porque [motivo]`:
+
+- **Ordem do conteúdo:** o que vem primeiro e o que fica abaixo
+- **Larguras de janela:** quais a tela precisa atender (as das capturas, ou perguntar quando nenhuma resolve)
+- **Lista longa e tabela larga:** o que rola e o que fica à vista (cabeçalho, ação principal, coluna de identificação)
+- **Ação destrutiva:** o que pede confirmação e o que ela diz
+- **Cada controle:** o que ele faz quando usado. Entra na tabela de controles com o `CA-XX` que o descreve
+
+---
+
 ## Estados que costumam faltar
 
 Lista de verificação rápida. Em protótipo real, estes são os mais ausentes:
@@ -149,13 +161,13 @@ Não é obrigatório especificar todos em toda tela. Mas **percorrer a lista** e
 ```markdown
 **Estados:**
 
-| Estado | ID | Quando ocorre | O que o usuário vê | Origem |
-|---|---|---|---|---|
-| Padrão | `UI-02.default` | Oferta ativa, cliente elegível | Formulário de confirmação com preço | Protótipo |
-| Enviando | `UI-02.enviando` | Confirmação em processamento | Botão desabilitado com spinner inline | Protótipo |
-| Limite excedido | `UI-02.limiteExcedido` | Cliente já comprou (RN-03) | Alerta + link para voltar à listagem | Derivado de CA-05 |
-| Esgotado | `UI-02.esgotado` | Estoque zerou (RN-05) | Alerta + sugestão de ofertas similares | Derivado de CA-06 |
-| Erro de envio | `UI-02.erroEnvio` | Falha no servidor | Alerta com retentativa. **Dados preservados** | Derivado do PRD |
+| Estado | ID | Quando ocorre | O que o usuário vê | Origem | Captura |
+|---|---|---|---|---|---|
+| Padrão | `UI-02.default` | Oferta ativa, cliente elegível | Formulário de confirmação com preço | Protótipo | `capturas/ui-02-default.png` |
+| Enviando | `UI-02.enviando` | Confirmação em processamento | Botão desabilitado com spinner inline | Protótipo | `capturas/ui-02-enviando.png` |
+| Limite excedido | `UI-02.limiteExcedido` | Cliente já comprou (RN-03) | Alerta + link para voltar à listagem | Derivado de CA-05 | — |
+| Esgotado | `UI-02.esgotado` | Estoque zerou (RN-05) | Alerta + sugestão de ofertas similares | Derivado de CA-06 | — |
+| Erro de envio | `UI-02.erroEnvio` | Falha no servidor | Alerta com retentativa. **Dados preservados** | Derivado do PRD | — |
 ```
 
-A coluna **Origem** importa: estado marcado como "Derivado" não passou por validação de design nem aprovação do cliente. Quem lê precisa saber disso antes de implementar.
+A coluna **Origem** importa: estado marcado como "Derivado" não passou por validação de design nem aprovação do cliente. Quem lê precisa saber disso antes de implementar. A coluna **Captura** liga o estado desenhado ao arquivo em `docs/prototype/capturas/`; estado derivado fica com `—`.

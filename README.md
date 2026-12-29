@@ -5,7 +5,7 @@ Pipeline **Spec-Driven Development** para projetos Leanwork. Seis skills coorden
 ```
 1. Architect  →  2. PRD  →  3. Protótipo*  →  4. Planner  →  5. Execução  ⇄  6. Review
                                                              └── uma fatia por ciclo ──┘
-Trilha rápida:  plano de uma tarefa (cenários na própria tarefa)  →  Execução  ⇄  Review
+Correção, Manutenção, Rápida:  plano de uma tarefa  →  Execução  ⇄  Review
 
 context-leanwork — transversal, sempre opt-in          * opcional — só para PRDs com interface
 ```
@@ -18,10 +18,10 @@ O que separa este pipeline de um conjunto de prompts é a camada de verificaçã
 
 | Comando | O que faz |
 |---------|-----------|
-| `/leanwork-pipeline` | Ponto de entrada. Sem artefatos, conduz a entrada — fluxo completo, trilha rápida ou ponto de partida. Com artefatos, lê o estado via `status.py` e sugere a próxima ação |
+| `/leanwork-pipeline` | Ponto de entrada. Com uma demanda (feature, bug, manutenção), faz a triagem e escolhe a trilha. Sem demanda, lê o estado via `status.py` e sugere a próxima ação |
 | `/leanwork-execute` | Executa uma tarefa na branch `task/PLAN-XXX-T-XX`, carregando o contexto declarado, e encadeia a review; sem `Bloqueante`, integra na base. Antes de implementar, `validate_ids.py` barra ID citado que não existe na origem |
 | `/leanwork-review` | Roda `reviewer-leanwork` num sub-agente de contexto limpo, sobre o diff da branch da tarefa. Finding `Bloqueante` volta como `Status: Bloqueado` no plano. Chamado direto, serve ao round seguinte e a PR de terceiro |
-| `/leanwork-trace` | Matriz `ADR ↔ RN ↔ CA ↔ UI ↔ T ↔ R` e lacunas, gerada pelo `trace.py` |
+| `/leanwork-trace` | Matriz `ADR ↔ RN ↔ CA ↔ UI ↔ T ↔ R` e lacunas; origem de um arquivo ou linha; impacto de uma mudança. Tudo pelo `trace.py` |
 
 As skills também são invocáveis direto pelo namespace do plugin: `/leanwork-sdd:prd-leanwork`, `/leanwork-sdd:prototype-leanwork`, `/leanwork-sdd:context-leanwork` e assim por diante.
 
@@ -32,7 +32,7 @@ As skills também são invocáveis direto pelo namespace do plugin: `/leanwork-s
 | `architect-leanwork` | 1 — Arquitetura | Briefing de negócio | Proposta arquitetural + ADRs + C4 | `ADR-XX` |
 | `prd-leanwork` | 2 — Requisitos | Demanda (com ou sem arquitetura) | PRD com regras + Gherkin | `RN-XX`, `CA-XX` |
 | `prototype-leanwork` | 3 — Interface *(opcional)* | PRD com interface + protótipo (se houver) | SPEC-UI com telas e estados | `UI-XX`, `UI-XX.estado` |
-| `planner-leanwork` | 4 — Plano | PRD aprovado (+ SPEC-UI) ou mudança pequena | Plano com fatias executáveis | `T-XX` |
+| `planner-leanwork` | 4 — Plano | PRD aprovado (+ SPEC-UI), bug, manutenção ou mudança pequena | Plano com fatias executáveis | `T-XX` |
 | `reviewer-leanwork` | 6 — Review | Diff + plano + PRD + arquitetura + SPEC-UI | Relatório de review por tarefa | `R-XX` |
 | `context-leanwork` | Transversal | Artefatos do pipeline + repositório | `CLAUDE.md` raiz e módulos, `settings.json` | — |
 
@@ -50,13 +50,25 @@ Fatia horizontal (uma camada por tarefa) fica para três exceções: fundação,
 
 Cada tarefa declara `**Portas de mão única:**` — migration, contrato público, schema, permissão. É o que o review cobra como escopo: arquivo extra não é finding, porta de mão única não declarada é `Bloqueante`.
 
-## Trilha rápida
+## Trilhas
 
-Mudança pequena e reversível não precisa de PRD nem de plano completo. A trilha rápida é **um plano de uma tarefa**, com cabeçalho `**PRD de referência:** nenhum — trilha rápida` e os cenários `CA-XX` em Gherkin dentro da própria tarefa (template em `planner-leanwork/references/plan-template-quick.md`).
+Todo trabalho fica documentado: plano, commit com `Refs:` e review. O que muda é o tamanho do registro. O `/leanwork-pipeline "<demanda>"` faz a triagem com duas perguntas: **a regra do produto muda?** e **alguma decisão de arquitetura muda?**
 
-- **Entrada:** menos de ~3 arquivos e nenhuma porta de mão única
-- **Saída:** se a mudança crescer, a tarefa vira `Bloqueado` e o fluxo completo assume. Uma `T-02` no plano de trilha rápida reprova no gate — é o sinal de que a mudança não cabe nela
-- **Review continua obrigatório:** a trilha encurta o planejamento, não a verificação
+| Trilha | Quando | O que gera |
+|---|---|---|
+| **Manutenção** | Nada muda para o usuário | Plano de uma tarefa, com a prova de que o comportamento foi preservado, e review curta |
+| **Correção** | O código descumpre uma regra escrita | Plano de uma tarefa com sintoma, causa, commit de origem e o teste que falhou antes; review focada em causa e regressão |
+| **Rápida** | Um comportamento pequeno muda | A regra atualizada no PRD, plano de uma tarefa e review |
+| **Evolução** | Mudança média no que já existe | PRD atualizado, plano novo e uma review por tarefa |
+| **Completa** | Capacidade nova | PRD novo, plano e uma review por tarefa |
+
+- **Risco sobe a trilha.** Migration, contrato público, schema ou permissão exige no mínimo Evolução, mesmo com uma linha alterada
+- **Bug sem regra escrita** não é Correção: primeiro o usuário decide a regra
+- **Decisão de arquitetura** é procurada na triagem, no plano, na execução e na review. Quando a demanda contraria um ADR ativo ou traz decisão cara de reverter, não óbvia e com alternativa real, o trabalho para, a `architect-leanwork` apresenta as opções, o usuário escolhe, e o fluxo segue com o ADR novo
+- **Urgência** é um modo da Correção: publica com teste e suíte verde, e a review vem depois. O `status.py` mostra a pendência até ela fechar
+- **PRD vivo.** Um PRD pode ter vários planos, ligados pelo cabeçalho. Regra trocada fica marcada como revogada, e tarefa aberta que a cita não executa
+
+**Impacto antes de mexer.** `/leanwork-trace impacto <arquivo | RN-XX | CA-XX | ADR-XX>` lista regras, tarefas, código e testes ligados ao alvo. Só enxerga o que está ligado por ID, `Refs:` ou nome de teste: dado compartilhado e integração externa dependem de ler o código, e o plano separa o comprovado da suspeita.
 
 ## Gates e scripts (`scripts/`)
 
@@ -64,16 +76,20 @@ Python 3.8+, stdlib apenas, contrato uniforme: **exit 0** aprova, **1** reprova 
 
 | Script | Papel |
 |---|---|
-| `validate_plan.py` | Gate do plano: campos obrigatórios, vocabulário de `Status`, sequência de `T-XX`, dependência para frente, trilha rápida com uma tarefa só |
-| `validate_review.py` | Gate do review: finding sem `arquivo:linha`, cobertura sem asserção reproduzida, `Bloqueante` com recomendação diferente de `Bloqueado` |
-| `validate_ids.py` | Gate de rastreabilidade: `RN`/`CA`/`ADR`/`UI` citado que não existe no artefato de origem |
-| `check_commit.py` | Trailer `Refs:` do commit — também instalável como hook `commit-msg` do git |
+| `validate_plan.py` | Gate do plano: campos obrigatórios, vocabulário de `Status`, sequência de `T-XX`, dependência para frente, campos de cada `Tipo`, plano curto com uma tarefa só, `Decisão arquitetural`, prova por `CA-XX`, Padrão de testes, aprovação do usuário (com `--execute`, antes de executar) e mapa coerente com `Depende de` |
+| `validate_review.py` | Gate do review: finding sem `arquivo:linha`, cobertura sem asserção reproduzida, `Bloqueante` com recomendação diferente de `Bloqueado`, `CA` coberto sem dizer se o teste falharia, exemplo próprio que quebrou sem `Bloqueante`, Fechamento incompleto. Com `--integrate`, antes do merge: `Importante` sem correção nem adiamento, correção de produção que ninguém releu, finding fora de uma seção de severidade ou código alterado depois do commit revisado |
+| `validate_ids.py` | Gate de rastreabilidade: `RN`/`CA`/`ADR`/`UI` citado que não existe no artefato de origem, ou que foi revogado e está numa tarefa aberta |
+| `check_tests.py` | Aviso de teste apagado, asserção removida, skip novo ou teste novo sem asserção no diff da tarefa; com `--plan --task`, linha de prova sem teste no diff |
+| `check_commit.py` | Trailer `Refs:` do commit — também instalável como hook `commit-msg` do git. Com `--untracked`, avisa sobre arquivo novo fora do commit |
 | `hook_gate.py` | Hook `PostToolUse` do plugin: escolhe o validador pelo caminho editado |
-| `status.py` | Estado do pipeline e próxima tarefa elegível (relatório, não gate) |
-| `trace.py` | Matriz de rastreabilidade e lacunas (relatório) |
+| `hook_merge.py` | Hook `PreToolUse` do plugin: barra o `git merge` de `task/PLAN-XXX-T-XX` sem relatório commitado, com `--integrate` reprovado ou com outro comando na frente |
+| `hook_add.py` | Hook `PreToolUse` do plugin: em branch de tarefa, barra o `git add` de pasta, `.` ou `-A` que levaria arquivo não rastreado, e lista quais são |
+| `status.py` | Estado do pipeline, urgência em aberto, pendência de validação em plano encerrado e próxima tarefa elegível, com os planos encerrados resumidos (relatório, não gate) |
+| `validate_prd.py` | Aprovação registrada com as palavras do usuário, respostas ligadas aos critérios, sem premissa aberta; o plano só parte de PRD aprovado |
+| `trace.py` | Matriz de rastreabilidade e lacunas (relatório); com `--file arquivo[:linha]`, do código para os documentos; com `--impact alvo`, o que uma mudança alcança |
 | `selftest.py` | Suíte dos scripts — roda antes de qualquer mudança neles ser commitada |
 
-`validate_plan.py` e `validate_review.py` rodam por hook do plugin (`hooks/hooks.json`): toda gravação em `docs/plans/` ou `docs/reviews/` dispara o validador, e a reprovação volta ao modelo para correção — o gate não depende de o agente lembrar dele. `validate_ids.py` é chamado por `/leanwork-execute` antes de implementar, porque não depende de edição.
+`validate_prd.py`, `validate_plan.py` e `validate_review.py` rodam por hook do plugin (`hooks/hooks.json`): toda gravação em `docs/prds/`, `docs/plans/` ou `docs/reviews/` dispara o validador, e a reprovação volta ao modelo para correção — o gate não depende de o agente lembrar dele. `validate_ids.py` é chamado por `/leanwork-execute` antes de implementar, porque não depende de edição.
 
 **Degradação silenciosa.** Sem hook e sem ferramenta de execução no ambiente, a regra é conferir à mão **e dizer no chat que o gate automático não rodou**. Degradação silenciosa é pior que gate nenhum, porque parece gate: quem lê o resultado confia numa verificação que não aconteceu. Toda skill e comando com gate aplica esta regra e aponta para cá.
 
@@ -102,7 +118,10 @@ Cada artefato declara seus elos: ADRs numerados sem reúso na proposta; `Cenári
 - **Autor ≠ verificador.** Ao fim de cada tarefa, a review roda num sub-agente de contexto limpo, com payload autossuficiente e só o diff da branch da tarefa. O contexto que implementou transcreve o veredicto, não o reescreve. O raciocínio da implementação fica de fora de propósito: quem recebe a justificativa julga se ela convence, não se o código cumpre o spec.
 - **Seis eixos.** Aderência ao plano, rastreabilidade, aderência ao spec, cobertura de teste, qualidade do código calibrada pelo `CLAUDE.md` do projeto e, quando há SPEC-UI, conformidade de interface — estrutura, estados e comportamento, nunca estética.
 - **Evidência ou zero.** `CA-XX` só conta como coberto com `arquivo:linha` e a asserção reproduzida; nome de método de teste não é evidência.
-- **Sensor de discriminação.** O eixo 4 injeta um defeito no código novo, em scratch fora da árvore do usuário, e observa se a suíte quebra. Mutante sobrevivente é `Bloqueante`.
+- **Sensor de discriminação.** O eixo 4 injeta um defeito no código novo, em scratch fora da árvore do usuário, e observa se a suíte quebra. Mutante sobrevivente é `Importante`: `Bloqueante` é comportamento errado demonstrado.
+- **Caça a bug nativa.** O `/code-review` do Claude Code procura os bugs; o verificador confirma cada achado antes de virar `R-XX`.
+- **Teste não se enfraquece.** `check_tests.py` aponta ao verificador teste apagado, asserção removida e skip novo.
+- **Um verificador por tarefa.** `Bloqueante` e `Importante` são corrigidos na branch, antes do único merge, e se fecham por commit e prova verde na seção "Fechamento" do relatório. Se a correção mexeu em produção, um sub-agente lê só esse diff; o que continuar falhando vai ao usuário.
 - **Não faz:** review de formatação, threat modeling completo, otimização de performance fora dos atributos prioritários, preferência pessoal não declarada no projeto.
 
 ## Interface como especificação
@@ -129,6 +148,7 @@ Nenhuma skill gera `CLAUDE.md` nem SPEC-UI por conta própria. As outras partes 
 | Review rodou degradado por falta de `CLAUDE.md` | `reviewer-leanwork` |
 | Review detectou padrão emergente não documentado | `reviewer-leanwork` (Notas ao processo) |
 | Projeto tem artefatos do pipeline mas nenhum `CLAUDE.md` | `/leanwork-pipeline` |
+| Projeto sem `REVIEW.md`, que o `/code-review` lê da branch padrão | `/leanwork-pipeline` |
 | Módulo novo apareceu no repositório | `/leanwork-pipeline` |
 | Projeto tem código mas nenhum `.claude/settings.json` | `/leanwork-pipeline` |
 | Primeiro scaffolding concluído (comandos de build passam a existir) | `/leanwork-pipeline` |
@@ -156,19 +176,23 @@ Em todos os casos a sugestão é convite: se o usuário ignorar, o pipeline segu
   → branch task/PLAN-001-T-04 a partir da main
   → validate_ids.py; carrega RN-03, CA-01, CA-03, ADR-002, UI-02 (default, esgotado)
   → teste na costura, implementação, suíte verde; T-04: Status Concluído
-  → commit "Refs: T-04, CA-01, CA-03" na branch (check_commit.py)
-  → sub-agente lê git diff main...task/PLAN-001-T-04 → REVIEW-T-04-2026-06-15.md (R-01..R-03, 1 Bloqueante)
-  → T-04 volta para Status: Bloqueado, com Bloqueio: R-01 (REVIEW-T-04-2026-06-15); branch não integrada
+  → commit "Refs: PLAN-001/T-04, CA-01, CA-03" na branch (check_commit.py)
+  → sub-agente lê git diff main...task/PLAN-001-T-04 → REVIEW-PLAN-001-T-04-2026-06-15.md (R-01..R-03, 1 Bloqueante)
+  → T-04 volta para Status: Bloqueado, com Bloqueio: R-01 (REVIEW-PLAN-001-T-04-2026-06-15); branch não integrada
 
-(correção commitada em task/PLAN-001-T-04)
-/leanwork-review T-04
-  → round 2, sem Bloqueante → merge --no-ff na main; branch apagada
+/leanwork-execute T-04        (corrige o R-01, num commit que o cita)
+  → Fechamento: roda a prova do R-01, relê só a correção → merge --no-ff na main; branch apagada
+
+/leanwork-pipeline "cliente com e-mail em maiúsculas compra duas vezes na oferta"
+  → triagem: descumpre a RN-03 → Correção → PLAN-002 com uma tarefa
+/leanwork-execute T-01
+  → teste que falha antes, causa e commit de origem no plano, correção, review, merge
 
 /leanwork-pipeline            (retomar)
   → status.py: próxima elegível T-05
 ```
 
-Mudança pequena entra por `/leanwork-pipeline` → trilha rápida → `/leanwork-execute T-01`, que já encadeia a review. O exemplo completo, com os cinco artefatos preenchidos e IDs cruzados, está em `stacks/dotnet/pipeline-example.md`.
+O exemplo completo, com os cinco artefatos preenchidos, IDs cruzados e o plano de um bug, está em `stacks/dotnet/pipeline-example.md`.
 
 ## Filosofia
 

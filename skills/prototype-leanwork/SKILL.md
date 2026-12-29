@@ -18,10 +18,13 @@ O que não se negocia nesta skill. O restante do texto é orientação; isto é 
 2. Não gerar a tela faltante para fechar a matriz — a decisão fica com o usuário.
 3. Craft visual (tipografia, paleta, composição) é delegado; esta skill cuida de estrutura, estados e rastreabilidade.
 4. Opcional: ausência de SPEC-UI não bloqueia o pipeline.
+5. A referência que acompanha o pedido vincula. Só é inspiração se o usuário a chamou assim, e a linha `Fonte` registra as palavras dele.
+6. Mudar, tirar ou renomear o que a fonte desenha é decisão do usuário, registrada em "Diferenças em relação à fonte". Divergência sem decisão não existe.
+7. Todo controle deve um gesto: quem age, qual controle e o que a tela mostra depois, ligado a um `CA-XX`. Controle sem cenário é lacuna declarada, não detalhe de tela.
 
 ## Princípios
 
-- **Ingestão primeiro, geração como fallback.** Se existe protótipo, ele é a fonte de verdade. Gerar só quando não houver.
+- **Ingestão primeiro, geração como fallback.** Se existe protótipo, ele é a fonte de verdade e **vincula**. Gerar só quando não houver.
 - **Nunca inventar tela ou estado.** O que não foi observado no protótipo vira lacuna declarada, não suposição preenchida.
 - **Rastreabilidade é o produto.** O mapeamento `UI-XX ↔ RN-XX ↔ CA-XX` é o que justifica a fase existir.
 - **Design-agnóstica.** O craft visual é delegado a skills de frontend do ambiente. Esta skill cuida de estrutura, estados e rastreabilidade.
@@ -46,7 +49,7 @@ Quando o PRD tem interface **parcial** (algumas features com tela, outras não),
 
 ## Fase 1 — Determinar o modo
 
-Antes de perguntar, buscar protótipo no repositório e nos anexos (HTML/React exportado, imagens, link de Figma, export de Lovable/v0). A pergunta vem uma vez, com a recomendação tirada do que a busca achou:
+Antes de perguntar, buscar protótipo no repositório e nos anexos (HTML/React exportado, imagens, link de Figma, export de Lovable/v0). Tudo o que o usuário entrega junto com o pedido vincula; só vira inspiração se ele disser. A pergunta vem uma vez, com a recomendação tirada do que a busca achou:
 
 > Como vamos trabalhar a interface? *(recomendo **A**: achei `prototype/` com 6 telas)*
 >
@@ -71,6 +74,8 @@ Resumo do que cada formato entrega:
 | Figma via MCP | Alta — frames, camadas, tokens, componentes | Fluxo de navegação; comportamento dinâmico |
 | Lovable/v0 exportado | Alta — igual ao caso HTML/React | Igual ao caso HTML/React |
 
+**Guardar a fonte no repositório.** Protótipo em HTML ou React que já está no repositório é a própria fonte. Imagem, quadro do Figma ou export de Lovable/v0 vai para `docs/prototype/capturas/`, um arquivo por estado desenhado (`ui-02-erro.png`), e cada estado da SPEC-UI aponta para o seu arquivo. Link de Figma muda e imagem do chat some. Arquivo que já está em disco se copia; imagem que só existe no chat a skill não consegue salvar: pedir ao usuário que a coloque na pasta, e enquanto isso registrar a lacuna. Rótulos e frases que a fonte desenha são copiados como estão; os dados de exemplo dela não são transcritos.
+
 **Regra crítica:** ao final da extração, listar explicitamente **o que não foi possível extrair** antes de perguntar. O usuário precisa saber onde a skill está cega.
 
 Exemplo:
@@ -85,6 +90,8 @@ Exemplo:
 ## Fase 3 (modo geração) — Gerar o protótipo
 
 Ver `references/generation-guide.md` para arquétipos, condução e delegação.
+
+**Tela sem referência recebe resultados, não layout:** o que o usuário vê e faz, nunca onde as coisas ficam. A posição e a composição são do craft visual delegado, preso ao design system do repositório.
 
 Fontes, em ordem de precedência:
 
@@ -113,6 +120,7 @@ Cada dimensão abaixo termina **respondida** (pela busca ou pelo usuário) ou ma
 | Identidade | Marca ou design system existente | Repositório tem tokens, ou arquitetura declara biblioteca |
 | Densidade e tom | Denso tipo ERP ou espaçoso tipo consumer; formal ou descontraído | Arquétipo já implica fortemente |
 | Restrições | Acessibilidade, tema escuro, i18n, biblioteca obrigatória | Arquitetura já lista |
+| Decisões da tela | Ordem do conteúdo, larguras de janela, o que rola e o que fica à vista em lista longa ou tabela larga, o que confirma ação destrutiva, o que cada controle faz | Protótipo ou catálogo de estados já respondem |
 
 **Identidade visual** não vira pergunta aberta ("que cores você quer") — gera resposta ruim e protótipo genérico:
 
@@ -138,6 +146,8 @@ Percorrer o PRD e verificar cobertura na direção inversa:
 | `RN-XX` de interface sem manifestação | Regra que deveria aparecer na tela não aparece | Apontar — provável tela incompleta |
 | Tela sem `RN-XX` nem `CA-XX` | Tela que o PRD não pediu | Apontar — pode ser escopo extra ou lacuna do PRD |
 | Estado ausente | Cenário de erro do PRD sem tela correspondente | Apontar — a causa mais comum de bug de UI |
+| Controle sem `CA-XX` | O protótipo mostra o botão e nenhum cenário diz o que ele faz | Apontar — escrever o cenário no PRD ou tirar o controle |
+| Diferença da fonte | A SPEC-UI muda, tira ou renomeia o que a fonte desenha | Perguntar ao usuário, com recomendação, e registrar a decisão |
 
 Declarar a lacuna e deixar a decisão com o usuário: gerar a tela, ajustar o PRD, ou aceitar como fora de escopo.
 
@@ -145,7 +155,7 @@ Declarar a lacuna e deixar a decisão com o usuário: gerar a tela, ajustar o PR
 
 Usar `references/spec-ui-template.md`. Salvar como `docs/prototype/SPEC-UI-XXX-nome-kebab.md`, usando **o mesmo número do PRD** correspondente.
 
-O documento contém: inventário de telas com `UI-XX`, estados por tela, mapeamento cruzado, componentes reutilizáveis, tokens de design, lacunas identificadas e link para o artefato visual.
+O documento contém: inventário de telas com `UI-XX`, estados por tela (cada um ligado à sua captura), controles com o `CA-XX` de cada um, componentes reutilizáveis, tokens de design, lacunas de cobertura, diferenças em relação à fonte e a origem do artefato visual. A matriz completa de cobertura não se repete aqui: é do `/leanwork-trace`.
 
 Ver `references/screen-states.md` para o catálogo de estados — a seção mais valiosa do documento, porque é onde a maioria dos bugs de interface nasce.
 
@@ -162,7 +172,7 @@ Ver `references/screen-states.md` para o catálogo de estados — a seção mais
 
 **Para o planner:** as tarefas de interface ganham o campo `Telas:` listando `UI-XX` e os estados envolvidos. O inventário de componentes reutilizáveis evita que o plano crie tarefas duplicadas para o mesmo componente.
 
-**Para o reviewer:** a SPEC-UI vira critério de conformidade — a tela implementada tem todos os estados especificados? Os campos batem? A skill de review avalia **estrutura, estados e comportamento**, não estética.
+**Para o reviewer:** a SPEC-UI vira critério de conformidade — a tela implementada tem todos os estados especificados? Os campos batem? Cada controle faz o que a tabela diz? A pasta `capturas/` é o insumo da verificação visual. A skill de review avalia **estrutura, estados e comportamento**, não estética.
 
 **Para o trace:** `UI-XX` entra na cadeia `ADR → RN → CA → UI → T → R`.
 
